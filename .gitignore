@@ -79,8 +79,14 @@ secrets.json
 *.key
 *.pem
 
-# Claude Code local settings
-.claude/settings.local.json
+# Claude Code (local only)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json
+
+# Local project notes (not part of the submission)
+local-docs/
 
 # Temporary / OS files
 *.tmp

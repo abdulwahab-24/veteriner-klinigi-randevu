@@ -5,7 +5,8 @@ Hedef: 20 farklı gerçek takvim gününde en az 20 anlamlı commit. Tarihler ge
 | Gün | Çalışma Tarihi | Commit Tarihi | Commit | Yapılan İş |
 |-----|----------------|---------------|--------|------------|
 | 1 | 2026-11-20 | 2026-11-20 | `44ce401` | README.md ve .gitignore eklendi |
-| 2 | 2026-11-20 | 2026-11-21 | (bu commit) | MVC solution yapısı ve EF Core veritabanı temeli |
+| 2 | 2026-11-20 | 2026-11-21 | `024eace` | MVC solution yapısı ve EF Core veritabanı temeli |
+| 3 | 2026-12-03 | 2026-12-03 | (bu commit) | Yerel araç yapılandırma dosyaları Git takibinden çıkarıldı |
 
 ## Gün 2 Ayrıntıları
 
