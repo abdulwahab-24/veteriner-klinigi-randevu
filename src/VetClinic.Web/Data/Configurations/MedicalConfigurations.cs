@@ -27,7 +27,7 @@ public class ExaminationRecordConfiguration : IEntityTypeConfiguration<Examinati
         b.HasOne(e => e.Veterinarian).WithMany()
             .HasForeignKey(e => e.VeterinarianId).OnDelete(DeleteBehavior.Restrict);
 
-        b.HasIndex(e => new { e.PetId, e.ExaminationDateUtc });
+        b.HasIndex(e => new { e.PetId, e.ExaminationDate });
     }
 }
 
@@ -46,7 +46,7 @@ public class VaccinationConfiguration : IEntityTypeConfiguration<Vaccination>
         b.HasOne(v => v.ExaminationRecord).WithMany(e => e.Vaccinations)
             .HasForeignKey(v => v.ExaminationRecordId).OnDelete(DeleteBehavior.Restrict);
 
-        b.HasIndex(v => new { v.PetId, v.AdministeredDateUtc });
+        b.HasIndex(v => new { v.PetId, v.AdministeredDate });
         b.HasIndex(v => v.NextDueDate);
     }
 }

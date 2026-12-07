@@ -32,12 +32,12 @@ public class VeterinarianTimeOffConfiguration : IEntityTypeConfiguration<Veterin
 {
     public void Configure(EntityTypeBuilder<VeterinarianTimeOff> b)
     {
-        b.ToTable(t => t.HasCheckConstraint("CK_VeterinarianTimeOffs_Range", "[StartUtc] < [EndUtc]"));
+        b.ToTable(t => t.HasCheckConstraint("CK_VeterinarianTimeOffs_Range", "[StartDateTime] < [EndDateTime]"));
         b.Property(t => t.Reason).HasMaxLength(200);
 
         b.HasOne(t => t.Veterinarian).WithMany(v => v.TimeOffs)
             .HasForeignKey(t => t.VeterinarianId).OnDelete(DeleteBehavior.Restrict);
 
-        b.HasIndex(t => new { t.VeterinarianId, t.StartUtc }).IncludeProperties(t => t.EndUtc);
+        b.HasIndex(t => new { t.VeterinarianId, t.StartDateTime }).IncludeProperties(t => t.EndDateTime);
     }
 }

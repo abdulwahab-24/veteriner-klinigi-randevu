@@ -145,19 +145,19 @@ public class DbModelTests
     }
 
     [Fact]
-    public void UtcDateTimeColumns_HaveUtcKindConverter()
+    public void DateTimeColumns_AreStoredAsLocalTime_WithoutConversion()
     {
-        var utcProperties = DesignModel().GetEntityTypes()
+        var dateTimeProperties = DesignModel().GetEntityTypes()
             .SelectMany(e => e.GetProperties())
-            .Where(p => p.Name.EndsWith("Utc") && (p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?)))
+            .Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?))
             .ToList();
 
-        Assert.NotEmpty(utcProperties);
-        Assert.All(utcProperties, p => Assert.NotNull(p.GetValueConverter()));
-
-        var converter = Entity<Appointment>().FindProperty(nameof(Appointment.StartUtc))!.GetValueConverter()!;
-        var fromDb = (DateTime)converter.ConvertFromProvider(new DateTime(2026, 11, 20, 10, 0, 0))!;
-        Assert.Equal(DateTimeKind.Utc, fromDb.Kind);
+        Assert.NotEmpty(dateTimeProperties);
+        Assert.All(dateTimeProperties, p =>
+        {
+            Assert.False(p.Name.EndsWith("Utc"), $"{p.DeclaringType.ClrType.Name}.{p.Name} still uses a Utc name");
+            Assert.Null(p.GetValueConverter());
+        });
     }
 
     [Fact]

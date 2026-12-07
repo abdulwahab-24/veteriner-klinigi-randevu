@@ -11,7 +11,7 @@ public class Veterinarian
     public string LicenseNo { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public bool IsActive { get; set; } = true;
-    public DateTime CreatedAtUtc { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public ICollection<VeterinarianSpecialty> Specialties { get; set; } = [];
     public ICollection<VeterinarianClinicService> Services { get; set; } = [];

@@ -13,7 +13,7 @@ public class ExaminationRecord
     public int VeterinarianId { get; set; }
     public Veterinarian Veterinarian { get; set; } = null!;
 
-    public DateTime ExaminationDateUtc { get; set; }
+    public DateTime ExaminationDate { get; set; }
     public string? Complaint { get; set; }
     public string? Diagnosis { get; set; }
     public string? Treatment { get; set; }
@@ -21,7 +21,7 @@ public class ExaminationRecord
     public decimal? WeightKg { get; set; }
     public decimal? Temperature { get; set; }
     public string? Notes { get; set; }
-    public DateTime CreatedAtUtc { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public ICollection<Vaccination> Vaccinations { get; set; } = [];
 }
@@ -41,8 +41,8 @@ public class Vaccination
 
     public string VaccineName { get; set; } = string.Empty;
     public string? BatchNumber { get; set; }
-    public DateTime AdministeredDateUtc { get; set; }
+    public DateTime AdministeredDate { get; set; }
     public DateOnly? NextDueDate { get; set; }
     public string? Notes { get; set; }
-    public DateTime CreatedAtUtc { get; set; }
+    public DateTime CreatedAt { get; set; }
 }

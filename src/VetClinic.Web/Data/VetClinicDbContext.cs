@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using VetClinic.Web.Models.Entities;
 
 namespace VetClinic.Web.Data;
@@ -23,29 +22,10 @@ public class VetClinicDbContext(DbContextOptions<VetClinicDbContext> options)
     public DbSet<Vaccination> Vaccinations => Set<Vaccination>();
     public DbSet<McpAccessToken> McpAccessTokens => Set<McpAccessToken>();
 
-    // Values read back from SQL Server have DateTimeKind.Unspecified; mark *Utc columns as UTC.
-    private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
-        new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
-
-    private static readonly ValueConverter<DateTime?, DateTime?> NullableUtcConverter =
-        new(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
-
+    // All date/time values are stored in local clinic time (Turkey); no conversion is needed.
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Identity tables
         builder.ApplyConfigurationsFromAssembly(typeof(VetClinicDbContext).Assembly);
-
-        foreach (var entity in builder.Model.GetEntityTypes())
-        {
-            foreach (var property in entity.GetProperties())
-            {
-                if (!property.Name.EndsWith("Utc", StringComparison.Ordinal)) continue;
-
-                if (property.ClrType == typeof(DateTime))
-                    property.SetValueConverter(UtcConverter);
-                else if (property.ClrType == typeof(DateTime?))
-                    property.SetValueConverter(NullableUtcConverter);
-            }
-        }
     }
 }

@@ -14,9 +14,9 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
     {
         b.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_Appointments_Range", "[StartUtc] < [EndUtc]");
+            t.HasCheckConstraint("CK_Appointments_Range", "[StartDateTime] < [EndDateTime]");
             t.HasCheckConstraint("CK_Appointments_DurationSnapshot",
-                "[ServiceDurationMinutesSnapshot] > 0 AND DATEDIFF(minute, [StartUtc], [EndUtc]) = [ServiceDurationMinutesSnapshot]");
+                "[ServiceDurationMinutesSnapshot] > 0 AND DATEDIFF(minute, [StartDateTime], [EndDateTime]) = [ServiceDurationMinutesSnapshot]");
             t.HasCheckConstraint("CK_Appointments_PriceSnapshot", "[ServicePriceSnapshot] >= 0");
         });
 
@@ -39,14 +39,14 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .HasForeignKey(a => a.StatusChangedByUserId).OnDelete(DeleteBehavior.Restrict);
 
         // Overlap lookups (Start < newEnd AND End > newStart) for a veterinarian or a pet.
-        b.HasIndex(a => new { a.VeterinarianId, a.StartUtc }, "IX_Appointments_Veterinarian_Start")
-            .IncludeProperties(a => new { a.EndUtc, a.Status });
-        b.HasIndex(a => new { a.PetId, a.StartUtc }, "IX_Appointments_Pet_Start")
-            .IncludeProperties(a => new { a.EndUtc, a.Status });
+        b.HasIndex(a => new { a.VeterinarianId, a.StartDateTime }, "IX_Appointments_Veterinarian_Start")
+            .IncludeProperties(a => new { a.EndDateTime, a.Status });
+        b.HasIndex(a => new { a.PetId, a.StartDateTime }, "IX_Appointments_Pet_Start")
+            .IncludeProperties(a => new { a.EndDateTime, a.Status });
 
         // Backstop for exact duplicate start times only. It does NOT prevent overlapping
         // intervals; the booking service's sp_getapplock strategy is responsible for that.
-        b.HasIndex(a => new { a.VeterinarianId, a.StartUtc }, "UX_Appointments_Veterinarian_Start_Blocking")
+        b.HasIndex(a => new { a.VeterinarianId, a.StartDateTime }, "UX_Appointments_Veterinarian_Start_Blocking")
             .IsUnique()
             .HasFilter(BlockingStatusFilter);
     }

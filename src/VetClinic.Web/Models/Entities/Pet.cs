@@ -15,7 +15,7 @@ public class Pet
     public string? MicrochipNo { get; set; }
     public string? Notes { get; set; }
     public bool IsActive { get; set; } = true;
-    public DateTime CreatedAtUtc { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public ICollection<Appointment> Appointments { get; set; } = [];
     public ICollection<ExaminationRecord> ExaminationRecords { get; set; } = [];

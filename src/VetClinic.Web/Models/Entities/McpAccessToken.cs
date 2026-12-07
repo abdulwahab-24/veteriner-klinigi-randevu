@@ -15,8 +15,8 @@ public class McpAccessToken
     public byte[] TokenHash { get; set; } = [];
     public string Scopes { get; set; } = string.Empty;
 
-    public DateTime CreatedAtUtc { get; set; }
-    public DateTime ExpiresAtUtc { get; set; }
-    public DateTime? LastUsedAtUtc { get; set; }
-    public DateTime? RevokedAtUtc { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? LastUsedAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
 }
