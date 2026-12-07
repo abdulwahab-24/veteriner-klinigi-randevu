@@ -21,7 +21,7 @@ public class PetsApiController(
     public async Task<ActionResult<List<PetDto>>> GetPets(Species? species)
     {
         var user = await GetCurrentUserAsync();
-        var query = petService.VisiblePets(user);
+        var query = petService.VisiblePets(user).AsNoTracking();
         if (species != null)
             query = query.Where(p => p.Species == species);
 
@@ -33,7 +33,7 @@ public class PetsApiController(
     public async Task<ActionResult<PetDto>> GetPet(int id)
     {
         var user = await GetCurrentUserAsync();
-        var pet = await Project(petService.VisiblePets(user).Where(p => p.Id == id)).FirstOrDefaultAsync();
+        var pet = await Project(petService.VisiblePets(user).AsNoTracking().Where(p => p.Id == id)).FirstOrDefaultAsync();
         return pet == null ? NotFoundProblem("Evcil hayvan bulunamadı.") : pet;
     }
 

@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using VetClinic.Web.Data;
+using VetClinic.Web.Models.Dtos;
 using VetClinic.Web.Models.Entities;
 
 namespace VetClinic.Tests.Integration;
@@ -127,6 +130,113 @@ public class ApiAuthorizationTests(AuthorizationTestHost host)
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/reports/revenue-by-service")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/reports/revenue-by-service")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await vet.GetAsync("/api/reports/revenue-by-service")).StatusCode);
+    }
+
+    [Fact]
+    public async Task VeterinarianListing_ReturnsActiveDtoRecordsFromDatabase()
+    {
+        using var member = Client(await host.CreateTokenAsync(host.MemberA));
+
+        var response = await member.GetAsync("/api/veterinarians");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var vets = await response.Content.ReadFromJsonAsync<List<VeterinarianDto>>();
+        Assert.NotNull(vets);
+        Assert.Contains(vets, vet => vet.Id == host.VetA.VeterinarianId && vet.IsActive);
+        Assert.Contains(vets, vet => vet.Id == host.VetB.VeterinarianId && vet.IsActive);
+    }
+
+    [Fact]
+    public async Task Availability_ReturnsSlotsCalculatedFromTheTestDatabaseSchedule()
+    {
+        var testSchedule = await host.QueryAsync(async db =>
+        {
+            var clinic = await db.ClinicWorkingHours.AsNoTracking().Where(h => !h.IsClosed).OrderBy(h => h.DayOfWeek).FirstAsync();
+            var date = DateOnly.FromDateTime(DateTime.Today.AddDays(14));
+            while (date.DayOfWeek != clinic.DayOfWeek) date = date.AddDays(1);
+            var link = await db.VeterinarianClinicServices.SingleOrDefaultAsync(s => s.VeterinarianId == host.VetA.VeterinarianId && s.ServiceId == host.Service.Id);
+            var createdLink = link == null;
+            if (createdLink)
+            {
+                link = new VeterinarianClinicService { VeterinarianId = host.VetA.VeterinarianId!.Value, ServiceId = host.Service.Id, IsActive = true };
+                db.VeterinarianClinicServices.Add(link);
+            }
+            var availability = new VeterinarianAvailability
+            {
+                VeterinarianId = host.VetA.VeterinarianId!.Value,
+                DayOfWeek = clinic.DayOfWeek,
+                StartTime = clinic.OpenTime,
+                EndTime = clinic.CloseTime
+            };
+            db.VeterinarianAvailabilities.Add(availability);
+            await db.SaveChangesAsync();
+            return (date, availability.Id, createdLink);
+        });
+
+        try
+        {
+            using var member = Client(await host.CreateTokenAsync(host.MemberA));
+            var response = await member.GetAsync($"/api/availability?serviceId={host.Service.Id}&date={testSchedule.date:yyyy-MM-dd}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var available = await response.Content.ReadFromJsonAsync<List<AvailableVeterinarianDto>>();
+            Assert.NotNull(available);
+            var vet = Assert.Single(available, v => v.VeterinarianId == host.VetA.VeterinarianId);
+            Assert.NotEmpty(vet.Slots);
+        }
+        finally
+        {
+            await host.QueryAsync(async db =>
+            {
+                var availability = await db.VeterinarianAvailabilities.SingleAsync(a => a.Id == testSchedule.Id);
+                db.VeterinarianAvailabilities.Remove(availability);
+                if (testSchedule.createdLink)
+                {
+                    var link = await db.VeterinarianClinicServices.SingleAsync(s => s.VeterinarianId == host.VetA.VeterinarianId && s.ServiceId == host.Service.Id);
+                    db.VeterinarianClinicServices.Remove(link);
+                }
+                return await db.SaveChangesAsync();
+            });
+        }
+    }
+
+    [Fact]
+    public async Task VaccinationSchedule_ReturnsOwnPetHistory_AndHidesAnotherMembersPet()
+    {
+        using var member = Client(await host.CreateTokenAsync(host.MemberA));
+
+        var response = await member.GetAsync($"/api/pets/{host.PetA.Id}/vaccinations");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var schedule = await response.Content.ReadFromJsonAsync<VaccinationScheduleDto>();
+        Assert.NotNull(schedule);
+        Assert.Equal(host.PetA.Id, schedule.PetId);
+        Assert.Contains(schedule.History, v => v.Id == host.VaccinationA.Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/pets/{host.PetB.Id}/vaccinations")).StatusCode);
+    }
+
+    [Fact]
+    public async Task RevenueReport_GroupsRealCompletedAppointmentsAndCountsStatuses()
+    {
+        using var admin = Client(await host.CreateTokenAsync(host.Admin));
+        var day = DateOnly.FromDateTime(host.PastB.StartDateTime);
+
+        var response = await admin.GetAsync($"/api/reports/revenue-by-service?from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var report = await response.Content.ReadFromJsonAsync<RevenueReportDto>();
+        Assert.NotNull(report);
+        var expected = await host.QueryAsync(db => db.Appointments.AsNoTracking()
+            .Where(a => a.StartDateTime >= day.ToDateTime(TimeOnly.MinValue) && a.StartDateTime <= day.ToDateTime(TimeOnly.MaxValue))
+            .GroupBy(a => a.ServiceNameSnapshot)
+            .Select(g => new { Name = g.Key, Count = g.Count(), Completed = g.Count(a => a.Status == AppointmentStatus.Completed), Revenue = g.Where(a => a.Status == AppointmentStatus.Completed).Select(a => (decimal?)a.ServicePriceSnapshot).Sum() ?? 0m })
+            .ToListAsync());
+        Assert.Equal(expected.Sum(x => x.Revenue), report.TotalRevenue);
+        foreach (var item in expected)
+        {
+            var row = Assert.Single(report.Services, service => service.ServiceName == item.Name);
+            Assert.Equal(item.Count, row.TotalAppointments);
+            Assert.Equal(item.Completed, row.CompletedAppointments);
+            Assert.Equal(item.Revenue, row.TotalRevenue);
+        }
     }
 
     [Fact]

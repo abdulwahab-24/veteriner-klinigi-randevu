@@ -42,7 +42,7 @@ public class CatalogApiController(
     [HttpGet("veterinarians/{id:int}")]
     public async Task<ActionResult<VeterinarianDto>> GetVeterinarian(int id)
     {
-        var vet = (await ProjectVeterinarians(db.Veterinarians.Where(v => v.Id == id && v.IsActive))).FirstOrDefault();
+        var vet = (await ProjectVeterinarians(db.Veterinarians.AsNoTracking().Where(v => v.Id == id && v.IsActive))).FirstOrDefault();
         return vet == null ? NotFoundProblem("Hekim bulunamadı.") : vet;
     }
 

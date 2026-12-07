@@ -14,7 +14,7 @@ public class RoleAccessTests(AuthorizationTestHost host)
     [
         "/Dashboard", "/Pets", "/Pets/Create", "/Appointments", "/Appointments/Create", "/Examinations",
         "/Vaccinations", "/Vaccinations/Create", "/AccessTokens", "/MySchedule", "/Owners", "/Veterinarians",
-        "/Services", "/Specialties", "/WorkingHours"
+        "/Services", "/Specialties", "/WorkingHours", "/Admin/RestApiDemo"
     ];
 
     [Theory]
