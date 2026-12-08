@@ -1,0 +1,54 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Yönetim Paneli</h1>
+        <p class="page-subtitle">Kliniğin güncel durumu - @Display.Date(DateTime.Today)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" asp-controller="Owners" asp-action="Create"><i class="bi bi-person-plus"></i> Yeni Sahip</a>
+        <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index" asp-route-status="Pending"><i class="bi bi-hourglass-split"></i> Onay Bekleyenler</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Hayvan Sahibi", Model.OwnerCount.ToString(), "bi-people", "primary")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Evcil Hayvan", Model.PetCount.ToString(), "bi-heart", "danger")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Veteriner Hekim", Model.VeterinarianCount.ToString(), "bi-person-badge", "info")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Toplam Randevu", Model.AppointmentCount.ToString(), "bi-calendar-check", "secondary")' /></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Onay Bekleyen", Model.PendingCount.ToString(), "bi-hourglass-split", "warning")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Onaylanan", Model.ApprovedCount.ToString(), "bi-check2-circle", "success")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Reddedilen", Model.RejectedCount.ToString(), "bi-x-circle", "danger")' /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model='new StatCardViewModel("Tamamlanan Ciro", Display.Money(Model.CompletedRevenue), "bi-cash-coin", "primary")' /></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Son Randevular</span>
+                <a asp-controller="Appointments" asp-action="Index" class="small">Tümünü gör</a>
+            </div>
+            <partial name="_AppointmentTable" model="Model.RecentAppointments" view-data='new ViewDataDictionary(ViewData) { ["EmptyText"] = "Henüz randevu oluşturulmadı." }' />
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">Hızlı Erişim</div>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action" asp-controller="Owners" asp-action="Index"><i class="bi bi-people me-2 text-primary"></i>Hayvan sahiplerini yönet</a>
+                <a class="list-group-item list-group-item-action" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart me-2 text-primary"></i>Evcil hayvanları yönet</a>
+                <a class="list-group-item list-group-item-action" asp-controller="Veterinarians" asp-action="Index"><i class="bi bi-person-badge me-2 text-primary"></i>Veteriner hekimleri yönet</a>
+                <a class="list-group-item list-group-item-action" asp-controller="Services" asp-action="Index"><i class="bi bi-bandaid me-2 text-primary"></i>Hizmet ve ücretleri düzenle</a>
+                <a class="list-group-item list-group-item-action" asp-controller="Vaccinations" asp-action="Index"><i class="bi bi-shield-plus me-2 text-primary"></i>Aşı kayıtları</a>
+                <a class="list-group-item list-group-item-action" asp-controller="WorkingHours" asp-action="Index"><i class="bi bi-clock me-2 text-primary"></i>Klinik çalışma saatleri</a>
+            </div>
+        </div>
+    </div>
+</div>

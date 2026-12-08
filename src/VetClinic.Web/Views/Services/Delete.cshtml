@@ -1,0 +1,19 @@
+@model ClinicService
+@{
+    ViewData["Title"] = "Hizmeti Sil";
+    var appointmentCount = (int)ViewData["AppointmentCount"]!;
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Hizmetler</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Hizmeti Sil</h1>
+    </div>
+</div>
+
+<partial name="_DeleteConfirm" model='new DeleteConfirmViewModel(Model.Id, Model.Name, appointmentCount > 0 ? $"Bu hizmete ait {appointmentCount} randevu var; silinemez. Hizmeti düzenleyip pasif yapabilirsiniz." : null)' />

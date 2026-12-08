@@ -1,0 +1,73 @@
+@model List<OwnerListItemViewModel>
+@{
+    ViewData["Title"] = "Hayvan Sahipleri";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Hayvan Sahipleri</h1>
+        <p class="page-subtitle">@Model.Count kayıt</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-person-plus"></i> Yeni Hayvan Sahibi</a>
+</div>
+
+<div class="card">
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2">
+            <div class="col-md-8">
+                <input type="search" name="search" value="@ViewData["Search"]" class="form-control" placeholder="Ad, telefon veya e-posta ile ara" aria-label="Ara" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Ara</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <h2>Kayıt bulunamadı</h2>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Hayvan</th><th>Üyelik</th><th class="text-end">İşlemler</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var owner in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a class="fw-semibold" asp-action="Details" asp-route-id="@owner.Id">@owner.FullName</a>
+                                @if (!owner.IsActive) { <span class="badge text-bg-secondary ms-1">Pasif</span> }
+                            </td>
+                            <td class="text-nowrap">@owner.Phone</td>
+                            <td>@(owner.Email ?? "-")</td>
+                            <td>@owner.PetCount</td>
+                            <td>
+                                @if (owner.HasAccount)
+                                {
+                                    <span class="badge text-bg-info">Üye</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-light border">Klinik kaydı</span>
+                                }
+                            </td>
+                            <td class="table-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@owner.Id" title="Detay"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@owner.Id" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@owner.Id" title="Sil"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,33 @@
+@model VeterinarianDashboardViewModel
+@{
+    ViewData["Title"] = "Hekim Paneli";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Hoş geldiniz, @Model.VeterinarianName</h1>
+        <p class="page-subtitle">Bugün: @Display.Date(DateTime.Today)</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-check"></i> Tüm Randevularım</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Bugünkü Randevu", Model.TodayCount.ToString(), "bi-calendar-event", "primary")' /></div>
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Onayımı Bekleyen", Model.PendingCount.ToString(), "bi-hourglass-split", "warning")' /></div>
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Yaklaşan Onaylı", Model.UpcomingApprovedCount.ToString(), "bi-check2-circle", "success")' /></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header">Bugünkü Randevular</div>
+            <partial name="_AppointmentTable" model="Model.TodayAppointments" view-data='new ViewDataDictionary(ViewData) { ["ShowVeterinarian"] = false, ["EmptyText"] = "Bugün için onaylı randevunuz yok." }' />
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header">Onay Bekleyen Talepler</div>
+            <partial name="_AppointmentTable" model="Model.PendingAppointments" view-data='new ViewDataDictionary(ViewData) { ["ShowVeterinarian"] = false, ["EmptyText"] = "Onay bekleyen talep yok." }' />
+        </div>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+@model Vaccination
+@{
+    ViewData["Title"] = "Aşı Kaydını Sil";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Aşı Kayıtları</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Aşı Kaydını Sil</h1>
+    </div>
+</div>
+
+<partial name="_DeleteConfirm" model='new DeleteConfirmViewModel(Model.Id, $"{Model.Pet.Name} - {Model.VaccineName} ({Display.Date(Model.AdministeredDate)})", null)' />

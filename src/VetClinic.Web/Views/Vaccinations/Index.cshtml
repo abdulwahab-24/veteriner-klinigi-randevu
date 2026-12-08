@@ -1,0 +1,98 @@
+@model List<VaccinationListItemViewModel>
+@{
+    var canCreate = (bool)ViewData["CanCreate"]!;
+    var isAdmin = (bool)ViewData["IsAdmin"]!;
+    var currentVetId = ViewData["CurrentVeterinarianId"] as int?;
+    var upcoming = (bool)ViewData["Upcoming"]!;
+    var showOwner = (bool)ViewData["ShowOwner"]!;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="page-header">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-subtitle">@Model.Count kayıt</p>
+    </div>
+    @if (canCreate)
+    {
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni Aşı Kaydı</a>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="search" name="search" value="@ViewData["Search"]" class="form-control" placeholder="Hayvan, aşı@(showOwner ? " veya sahip" : "") adı" aria-label="Ara" />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="upcoming" name="upcoming" value="true" checked="@upcoming" />
+                    <label class="form-check-label" for="upcoming">Yalnızca yaklaşan dozlar</label>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Filtrele</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-shield-plus"></i><h2>Aşı kaydı bulunamadı</h2></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Hayvan</th>
+                        @if (showOwner) { <th>Sahibi</th> }
+                        <th>Aşı</th>
+                        <th>Uygulama</th>
+                        <th>Sonraki Doz</th>
+                        <th>Hekim</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        var canChange = isAdmin || (currentVetId.HasValue && v.VeterinarianId == currentVetId);
+                        <tr>
+                            <td><a class="fw-semibold" asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a></td>
+                            @if (showOwner) { <td>@v.OwnerName</td> }
+                            <td>@v.VaccineName</td>
+                            <td class="text-nowrap">@Display.Date(v.AdministeredDate)</td>
+                            <td class="text-nowrap">
+                                @if (v.NextDueDate.HasValue)
+                                {
+                                    var color = v.NextDueDate < today ? "danger" : v.NextDueDate <= today.AddDays(30) ? "warning" : "light border";
+                                    <span class="badge text-bg-@color">@Display.Date(v.NextDueDate)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">-</span>
+                                }
+                            </td>
+                            <td>@v.VeterinarianName</td>
+                            <td class="table-actions">
+                                @if (canChange)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@v.Id" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                    <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@v.Id" title="Sil"><i class="bi bi-trash"></i></a>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId"><i class="bi bi-eye"></i></a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

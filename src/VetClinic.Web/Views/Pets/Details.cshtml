@@ -1,0 +1,145 @@
+@model PetDetailsViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = pet.Name;
+    var schedule = Model.Vaccinations;
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Evcil Hayvanlar</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@pet.Name</li>
+            </ol>
+        </nav>
+        <h1>
+            @pet.Name
+            @if (!pet.IsActive) { <span class="badge text-bg-secondary fs-6 align-middle">Pasif</span> }
+        </h1>
+        <p class="page-subtitle">@Display.SpeciesName(pet.Species)@(string.IsNullOrEmpty(pet.Breed) ? "" : " · " + pet.Breed) · Sahibi: @pet.Owner.FirstName @pet.Owner.LastName</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.CanAddMedicalRecords)
+        {
+            <a class="btn btn-outline-primary" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id"><i class="bi bi-shield-plus"></i> Aşı Ekle</a>
+        }
+        @if (User.IsInRole(AppRoles.Member) && pet.IsActive)
+        {
+            <a class="btn btn-primary" asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id"><i class="bi bi-calendar-plus"></i> Randevu Al</a>
+        }
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@pet.Id"><i class="bi bi-pencil"></i> Düzenle</a>
+            <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@pet.Id"><i class="bi bi-trash"></i></a>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Kimlik Bilgileri</div>
+            <div class="card-body">
+                <dl class="detail-list mb-0">
+                    <dt>Tür / Irk</dt>
+                    <dd>@Display.SpeciesName(pet.Species) @(string.IsNullOrEmpty(pet.Breed) ? "" : "/ " + pet.Breed)</dd>
+                    <dt>Cinsiyet</dt>
+                    <dd>@Display.SexName(pet.Sex)</dd>
+                    <dt>Doğum Tarihi</dt>
+                    <dd>@Display.Date(pet.BirthDate)</dd>
+                    <dt>Kilo</dt>
+                    <dd>@Display.Weight(pet.WeightKg)</dd>
+                    <dt>Mikroçip No</dt>
+                    <dd>@(pet.MicrochipNo ?? "-")</dd>
+                    <dt>Notlar</dt>
+                    <dd class="mb-0">@(string.IsNullOrEmpty(pet.Notes) ? "-" : pet.Notes)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Yaklaşan Aşılar</div>
+            @if (schedule.Upcoming.Count == 0 && schedule.Overdue.Count == 0)
+            {
+                <div class="empty-state py-4"><i class="bi bi-shield-check"></i><p class="mb-0">Planlanmış aşı yok.</p></div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var dose in schedule.Overdue)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@dose.VaccineName</span>
+                            <span class="badge text-bg-danger">@Display.Date(dose.DueDate) · gecikti</span>
+                        </li>
+                    }
+                    @foreach (var dose in schedule.Upcoming)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@dose.VaccineName</span>
+                            <span class="badge text-bg-light border">@Display.Date(dose.DueDate) · @dose.DaysLeft gün</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Aşı Geçmişi</div>
+            @if (schedule.History.Count == 0)
+            {
+                <div class="empty-state py-4"><i class="bi bi-shield-plus"></i><p class="mb-0">Aşı kaydı bulunmuyor.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Aşı</th><th>Uygulama</th><th>Sonraki Doz</th><th>Hekim</th></tr></thead>
+                        <tbody>
+                            @foreach (var v in schedule.History)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@v.VaccineName</td>
+                                    <td class="text-nowrap">@Display.Date(v.AdministeredDate)</td>
+                                    <td class="text-nowrap">@Display.Date(v.NextDueDate)</td>
+                                    <td>@v.VeterinarianName</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Muayene Geçmişi</div>
+            @if (Model.Examinations.Count == 0)
+            {
+                <div class="empty-state py-4"><i class="bi bi-clipboard2-pulse"></i><p class="mb-0">Muayene kaydı bulunmuyor.</p></div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var e in Model.Examinations)
+                    {
+                        <a class="list-group-item list-group-item-action" asp-controller="Examinations" asp-action="Details" asp-route-id="@e.Id">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-semibold">@(e.Diagnosis ?? "Muayene")</span>
+                                <span class="small text-secondary">@Display.DateAndTime(e.ExaminationDate)</span>
+                            </div>
+                            <div class="small text-secondary">@e.VeterinarianName@(string.IsNullOrEmpty(e.Treatment) ? "" : " · " + e.Treatment)</div>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header">Randevular</div>
+            <partial name="_AppointmentTable" model="Model.Appointments" view-data='new ViewDataDictionary(ViewData) { ["ShowOwner"] = false, ["EmptyText"] = "Bu hayvan için randevu yok." }' />
+        </div>
+    </div>
+</div>

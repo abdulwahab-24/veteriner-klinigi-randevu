@@ -1,0 +1,144 @@
+@model VeterinarianDetailsViewModel
+@{
+    ViewData["Title"] = "Vet. Hek. " + Model.FullName;
+    var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Veteriner Hekimler</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.FullName</li>
+            </ol>
+        </nav>
+        <h1>
+            Vet. Hek. @Model.FullName
+            @if (!Model.IsActive) { <span class="badge text-bg-secondary fs-6 align-middle">Pasif</span> }
+        </h1>
+        <p class="page-subtitle">Sicil No: @Model.LicenseNo · @Model.Email @(Model.Phone != null ? "· " + Model.Phone : "")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil"></i> Düzenle</a>
+        <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id"><i class="bi bi-trash"></i></a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Uzmanlık Alanları</div>
+            <div class="card-body">
+                @if (Model.Specialties.Count == 0) { <span class="text-secondary">Tanımlanmamış</span> }
+                @foreach (var s in Model.Specialties) { <span class="badge bg-primary-soft text-primary me-1 mb-1 fs-6 fw-normal">@s</span> }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Verebildiği Hizmetler</div>
+            <div class="card-body">
+                @if (Model.Services.Count == 0) { <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> Hizmet seçilmedi; bu hekimden randevu alınamaz.</span> }
+                @foreach (var s in Model.Services) { <span class="badge text-bg-light border me-1 mb-1 fs-6 fw-normal">@s</span> }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header">Haftalık Çalışma Saatleri (Müsaitlik)</div>
+            @if (Model.Availabilities.Count == 0)
+            {
+                <div class="alert alert-warning m-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Çalışma saati tanımlanmadı; bu hekimden randevu alınamaz.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in Model.Availabilities)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><span class="fw-semibold" style="display:inline-block;width:7rem">@Display.DayName(a.DayOfWeek)</span>@Display.Time(a.StartTime) - @Display.Time(a.EndTime)</span>
+                            <form asp-action="DeleteAvailability" asp-route-id="@Model.Id" asp-route-availabilityId="@a.Id" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" onclick="return confirm('Bu çalışma aralığı silinsin mi?')"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="card-body border-top">
+                <form asp-action="AddAvailability" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col-sm-4">
+                        <label asp-for="NewAvailability.DayOfWeek" class="form-label"></label>
+                        <select asp-for="NewAvailability.DayOfWeek" class="form-select">
+                            @foreach (var d in days) { <option value="@d">@Display.DayName(d)</option> }
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label asp-for="NewAvailability.StartTime" class="form-label"></label>
+                        <input asp-for="NewAvailability.StartTime" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                    </div>
+                    <div class="col-sm-3">
+                        <label asp-for="NewAvailability.EndTime" class="form-label"></label>
+                        <input asp-for="NewAvailability.EndTime" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="submit" class="btn btn-primary w-100" title="Ekle"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header">İzinler (Yaklaşan)</div>
+            @if (Model.TimeOffs.Count == 0)
+            {
+                <div class="empty-state py-4"><i class="bi bi-calendar-x"></i><p class="mb-0">Planlanmış izin yok.</p></div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var t in Model.TimeOffs)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                @Display.DateAndTime(t.StartDateTime) - @Display.DateAndTime(t.EndDateTime)
+                                @if (!string.IsNullOrEmpty(t.Reason)) { <span class="small text-secondary d-block">@t.Reason</span> }
+                            </span>
+                            <form asp-action="DeleteTimeOff" asp-route-id="@Model.Id" asp-route-timeOffId="@t.Id" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" onclick="return confirm('Bu izin silinsin mi?')"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="card-body border-top">
+                <form asp-action="AddTimeOff" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col-sm-6">
+                        <label asp-for="NewTimeOff.StartDateTime" class="form-label"></label>
+                        <input asp-for="NewTimeOff.StartDateTime" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="NewTimeOff.EndDateTime" class="form-label"></label>
+                        <input asp-for="NewTimeOff.EndDateTime" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="col-sm-9">
+                        <label asp-for="NewTimeOff.Reason" class="form-label"></label>
+                        <input asp-for="NewTimeOff.Reason" class="form-control" placeholder="örn. Yıllık izin, kongre" />
+                    </div>
+                    <div class="col-sm-3">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Ekle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Yaklaşan Randevular</div>
+    <partial name="_AppointmentTable" model="Model.UpcomingAppointments" view-data='new ViewDataDictionary(ViewData) { ["ShowVeterinarian"] = false, ["EmptyText"] = "Yaklaşan randevu yok." }' />
+</div>

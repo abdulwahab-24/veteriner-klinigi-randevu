@@ -1,0 +1,8 @@
+@model StatCardViewModel
+<div class="card stat-card">
+    <span class="stat-icon bg-@Model.Color-subtle text-@Model.Color-emphasis"><i class="bi @Model.Icon"></i></span>
+    <div>
+        <div class="stat-value">@Model.Value</div>
+        <div class="stat-label">@Model.Label</div>
+    </div>
+</div>

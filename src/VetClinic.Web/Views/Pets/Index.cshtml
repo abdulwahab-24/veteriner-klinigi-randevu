@@ -1,0 +1,91 @@
+@model List<PetListItemViewModel>
+@{
+    var showOwner = (bool)ViewData["ShowOwner"]!;
+    var canCreate = (bool)ViewData["CanCreate"]!;
+    var selectedSpecies = ViewData["Species"] as Species?;
+}
+
+<div class="page-header">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-subtitle">@Model.Count kayıt</p>
+    </div>
+    @if (canCreate)
+    {
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni Evcil Hayvan</a>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="search">Ara</label>
+                <input type="search" id="search" name="search" value="@ViewData["Search"]" class="form-control" placeholder="Ad, ırk@(showOwner ? " veya sahip adı" : "")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="species">Tür</label>
+                <select id="species" name="species" class="form-select">
+                    <option value="">Tümü</option>
+                    @foreach (var s in Enum.GetValues<Species>())
+                    {
+                        <option value="@s" selected="@(selectedSpecies == s)">@Display.SpeciesName(s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Filtrele</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-heart"></i>
+            <h2>Kayıt bulunamadı</h2>
+            @if (canCreate)
+            {
+                <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Evcil Hayvan Ekle</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Adı</th>
+                        <th>Tür / Irk</th>
+                        <th>Cinsiyet</th>
+                        <th>Doğum Tarihi</th>
+                        <th>Kilo</th>
+                        @if (showOwner) { <th>Sahibi</th> }
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pet in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a class="fw-semibold" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
+                                @if (!pet.IsActive) { <span class="badge text-bg-secondary ms-1">Pasif</span> }
+                            </td>
+                            <td>@Display.SpeciesName(pet.Species)@(string.IsNullOrEmpty(pet.Breed) ? "" : " / " + pet.Breed)</td>
+                            <td>@Display.SexName(pet.Sex)</td>
+                            <td class="text-nowrap">@Display.Date(pet.BirthDate)</td>
+                            <td class="text-nowrap">@Display.Weight(pet.WeightKg)</td>
+                            @if (showOwner) { <td>@pet.OwnerName</td> }
+                            <td class="table-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@pet.Id"><i class="bi bi-eye"></i> Detay</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

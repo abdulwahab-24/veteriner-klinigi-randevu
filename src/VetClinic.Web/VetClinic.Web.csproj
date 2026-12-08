@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>vetclinic-web-7f3c2a91-5d4e-4b8a-9c61-2e0f8d7b4a15</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

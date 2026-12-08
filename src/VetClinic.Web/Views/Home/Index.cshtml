@@ -1,8 +1,110 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-light text-primary mb-3"><i class="bi bi-heart-pulse-fill me-1"></i> Veteriner Kliniği</span>
+            <h1>Evcil dostlarınızın sağlığı için çevrim içi randevu</h1>
+            <p class="mb-4">Evcil hayvanlarınızı kaydedin, uygun hekimi ve saati seçerek randevu alın; muayene ve aşı geçmişini tek yerden takip edin.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-lg text-primary fw-semibold" asp-controller="Account" asp-action="Register">Hemen Kayıt Ol</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card text-body">
+                <div class="card-header"><i class="bi bi-clock me-2 text-primary"></i>Çalışma Saatleri</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var day in Model.WorkingHours.OrderBy(h => h.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)h.DayOfWeek))
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@Display.DayName(day.DayOfWeek)</span>
+                            @if (day.IsClosed)
+                            {
+                                <span class="text-secondary">Kapalı</span>
+                            }
+                            else
+                            {
+                                <span class="fw-semibold">@Display.Time(day.OpenTime) - @Display.Time(day.CloseTime)</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mb-5 text-center">
+    <div class="col-md-4">
+        <span class="feature-icon mb-3"><i class="bi bi-calendar-check"></i></span>
+        <h2 class="h5 fw-bold">Kolay Randevu</h2>
+        <p class="text-secondary">Hizmeti, hekimi ve boş saati seçin; talebiniz hekim onayına gönderilsin.</p>
+    </div>
+    <div class="col-md-4">
+        <span class="feature-icon mb-3"><i class="bi bi-shield-plus"></i></span>
+        <h2 class="h5 fw-bold">Aşı Takvimi</h2>
+        <p class="text-secondary">Yapılan ve yaklaşan aşıları evcil hayvanınızın profilinden takip edin.</p>
+    </div>
+    <div class="col-md-4">
+        <span class="feature-icon mb-3"><i class="bi bi-clipboard2-pulse"></i></span>
+        <h2 class="h5 fw-bold">Muayene Geçmişi</h2>
+        <p class="text-secondary">Hekim notları ve tedavi bilgileri güvenle saklanır, yalnızca size gösterilir.</p>
+    </div>
+</section>
+
+<section id="hizmetler" class="mb-5">
+    <h2 class="h4 fw-bold mb-3">Hizmetlerimiz</h2>
+    @if (Model.Services.Count == 0)
+    {
+        <div class="card"><div class="empty-state"><i class="bi bi-bandaid"></i><p class="mb-0">Henüz hizmet tanımlanmadı.</p></div></div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var service in Model.Services)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6 fw-bold">@service.Name</h3>
+                            <p class="text-secondary small">@service.Description</p>
+                            <div class="d-flex justify-content-between small">
+                                <span><i class="bi bi-hourglass-split me-1"></i>@service.DurationMinutes dk</span>
+                                <span class="fw-semibold text-primary">@Display.Money(service.Price)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section id="hekimler" class="mb-4">
+    <h2 class="h4 fw-bold mb-3">Veteriner Hekimlerimiz</h2>
+    @if (Model.Veterinarians.Count == 0)
+    {
+        <div class="card"><div class="empty-state"><i class="bi bi-person-badge"></i><p class="mb-0">Hekim bilgileri yakında eklenecek.</p></div></div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var vet in Model.Veterinarians)
+            {
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <span class="feature-icon mb-2"><i class="bi bi-person-badge"></i></span>
+                            <h3 class="h6 fw-bold mb-1">Vet. Hek. @vet.FullName</h3>
+                            <p class="small text-secondary mb-0">@(vet.Specialties.Count > 0 ? string.Join(", ", vet.Specialties) : "Genel")</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

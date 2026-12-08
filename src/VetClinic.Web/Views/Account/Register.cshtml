@@ -1,0 +1,64 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Kayıt Ol";
+}
+
+<div class="auth-wrapper">
+    <div class="card auth-card wide">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <span class="feature-icon mb-3"><i class="bi bi-person-plus"></i></span>
+                <h1 class="h4 fw-bold">Hayvan Sahibi Kaydı</h1>
+                <p class="text-secondary mb-0">Evcil hayvanlarınızı kaydedin, randevularınızı çevrim içi yönetin.</p>
+            </div>
+
+            <form asp-action="Register" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label asp-for="FirstName" class="form-label"></label>
+                        <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                        <span asp-validation-for="FirstName"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="LastName" class="form-label"></label>
+                        <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                        <span asp-validation-for="LastName"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" autocomplete="tel" placeholder="0555 123 45 67" />
+                        <span asp-validation-for="Phone"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword"></span>
+                    </div>
+                </div>
+                <p class="form-text mt-2">Şifre en az 8 karakter olmalı; büyük harf, küçük harf ve rakam içermelidir.</p>
+
+                <button type="submit" class="btn btn-primary w-100 mt-2">Kayıt Ol</button>
+            </form>
+
+            <p class="text-center text-secondary mt-4 mb-0">
+                Zaten hesabınız var mı? <a asp-action="Login">Giriş yapın</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,23 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Hekimi Sil";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Veteriner Hekimler</a></li>
+                <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.FirstName @Model.LastName</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Hekimi Sil</h1>
+    </div>
+</div>
+
+@if (ViewData["BlockedReason"] == null)
+{
+    <div class="alert alert-warning" style="max-width: 640px"><i class="bi bi-info-circle me-1"></i>Hekimin giriş hesabı, çalışma saatleri ve izinleri de silinecek.</div>
+}
+<partial name="_DeleteConfirm" model='new DeleteConfirmViewModel(Model.Id, $"Vet. Hek. {Model.FirstName} {Model.LastName}", ViewData["BlockedReason"] as string)' />

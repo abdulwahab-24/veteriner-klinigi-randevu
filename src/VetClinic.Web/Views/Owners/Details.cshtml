@@ -1,0 +1,78 @@
+@model OwnerDetailsViewModel
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Hayvan Sahipleri</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.FullName</li>
+            </ol>
+        </nav>
+        <h1>
+            @Model.FullName
+            @if (!Model.IsActive) { <span class="badge text-bg-secondary fs-6 align-middle">Pasif</span> }
+        </h1>
+        <p class="page-subtitle">Kayıt tarihi: @Display.Date(Model.CreatedAt)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-controller="Pets" asp-action="Create" asp-route-ownerId="@Model.Id"><i class="bi bi-plus-lg"></i> Evcil Hayvan Ekle</a>
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil"></i> Düzenle</a>
+        <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id"><i class="bi bi-trash"></i></a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">İletişim</div>
+            <div class="card-body">
+                <dl class="detail-list mb-0">
+                    <dt><i class="bi bi-telephone me-1"></i>Telefon</dt>
+                    <dd>@Model.Phone</dd>
+                    <dt><i class="bi bi-envelope me-1"></i>E-posta</dt>
+                    <dd>@(Model.Email ?? "-")</dd>
+                    <dt><i class="bi bi-geo-alt me-1"></i>Adres</dt>
+                    <dd>@(Model.Address ?? "-")</dd>
+                    <dt>Üyelik</dt>
+                    <dd class="mb-0">@(Model.HasAccount ? "Sisteme kayıtlı üye" : "Klinik tarafından oluşturulan kayıt")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Evcil Hayvanları (@Model.Pets.Count)</div>
+            @if (Model.Pets.Count == 0)
+            {
+                <div class="empty-state py-4"><i class="bi bi-heart"></i><p class="mb-0">Kayıtlı evcil hayvan yok.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr><th>Adı</th><th>Tür</th><th>Doğum Tarihi</th><th>Kilo</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var pet in Model.Pets)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@pet.Name @if (!pet.IsActive) { <span class="badge text-bg-secondary">Pasif</span> }</td>
+                                    <td>@Display.SpeciesName(pet.Species)</td>
+                                    <td>@Display.Date(pet.BirthDate)</td>
+                                    <td>@Display.Weight(pet.WeightKg)</td>
+                                    <td class="table-actions"><a class="btn btn-sm btn-outline-primary" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id"><i class="bi bi-eye"></i> Detay</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div class="card">
+            <div class="card-header">Son Randevular</div>
+            <partial name="_AppointmentTable" model="Model.RecentAppointments" view-data='new ViewDataDictionary(ViewData) { ["ShowOwner"] = false, ["EmptyText"] = "Randevu kaydı yok." }' />
+        </div>
+    </div>
+</div>

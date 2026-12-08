@@ -1,0 +1,26 @@
+@model Specialty
+@{
+    ViewData["Title"] = "Uzmanlık Alanını Sil";
+    var vetCount = (int)ViewData["VeterinarianCount"]!;
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Uzmanlık Alanları</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Uzmanlık Alanını Sil</h1>
+    </div>
+</div>
+
+@if (vetCount > 0)
+{
+    <div class="alert alert-warning" style="max-width: 640px">
+        <i class="bi bi-info-circle me-1"></i> Bu uzmanlık @vetCount hekime atanmış. Silinirse bu hekimlerin profilinden de kaldırılır.
+    </div>
+}
+
+<partial name="_DeleteConfirm" model="new DeleteConfirmViewModel(Model.Id, Model.Name, null)" />

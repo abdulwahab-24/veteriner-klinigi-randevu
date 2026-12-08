@@ -1,0 +1,46 @@
+@model List<WorkingHourFormViewModel>
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Klinik Çalışma Saatleri</h1>
+        <p class="page-subtitle">Randevular yalnızca kliniğin açık olduğu ve hekimin müsait olduğu saatlerde alınabilir.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 720px">
+    <form asp-action="Index" method="post">
+        <div asp-validation-summary="All" class="alert alert-danger m-3" role="alert"></div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Gün</th><th>Açılış</th><th>Kapanış</th><th>Kapalı</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                @Display.DayName(Model[i].DayOfWeek)
+                                <input type="hidden" asp-for="@Model[i].Id" />
+                                <input type="hidden" asp-for="@Model[i].DayOfWeek" />
+                            </td>
+                            <td><input asp-for="@Model[i].OpenTime" type="time" asp-format="{0:HH:mm}" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="@Model[i].CloseTime" type="time" asp-format="{0:HH:mm}" class="form-control form-control-sm" /></td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input asp-for="@Model[i].IsClosed" class="form-check-input" role="switch" />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body border-top">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+        </div>
+    </form>
+</div>

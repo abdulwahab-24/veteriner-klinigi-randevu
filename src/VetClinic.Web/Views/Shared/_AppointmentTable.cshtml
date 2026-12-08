@@ -1,0 +1,50 @@
+@model List<AppointmentRowViewModel>
+@* Shared appointment table used by the dashboards and appointment lists. *@
+@{
+    var showOwner = ViewData["ShowOwner"] as bool? ?? true;
+    var showVeterinarian = ViewData["ShowVeterinarian"] as bool? ?? true;
+    var emptyText = ViewData["EmptyText"] as string ?? "Gösterilecek randevu yok.";
+}
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-calendar2-week"></i>
+        <p class="mb-0">@emptyText</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hasta</th>
+                    @if (showOwner) { <th>Sahibi</th> }
+                    @if (showVeterinarian) { <th>Hekim</th> }
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@Display.DateAndTime(row.StartDateTime)</td>
+                        <td>@row.PetName</td>
+                        @if (showOwner) { <td>@row.OwnerName</td> }
+                        @if (showVeterinarian) { <td>@row.VeterinarianName</td> }
+                        <td>@row.ServiceName</td>
+                        <td><span class="badge text-bg-@Display.StatusColor(row.Status)">@Display.StatusName(row.Status)</span></td>
+                        <td class="table-actions">
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Appointments" asp-action="Details" asp-route-id="@row.Id">
+                                <i class="bi bi-eye"></i> Detay
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

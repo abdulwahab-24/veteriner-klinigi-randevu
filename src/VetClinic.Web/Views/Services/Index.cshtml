@@ -1,0 +1,70 @@
+@model List<ServiceListItemViewModel>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Hizmetler</h1>
+        <p class="page-subtitle">Klinikte sunulan hizmetler, süreleri ve ücretleri.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni Hizmet</a>
+</div>
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-bandaid"></i>
+            <h2>Henüz hizmet yok</h2>
+            <a class="btn btn-primary" asp-action="Create">İlk hizmeti ekle</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Süre</th>
+                        <th>Ücret</th>
+                        <th>Hekim</th>
+                        <th>Randevu</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var service in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@service.Name</div>
+                                <div class="small text-secondary">@service.Description</div>
+                            </td>
+                            <td class="text-nowrap">@service.DurationMinutes dk</td>
+                            <td class="text-nowrap">@Display.Money(service.Price)</td>
+                            <td>@service.VeterinarianCount</td>
+                            <td>@service.AppointmentCount</td>
+                            <td>
+                                @if (service.IsActive)
+                                {
+                                    <span class="badge text-bg-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Pasif</span>
+                                }
+                            </td>
+                            <td class="table-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@service.Id" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@service.Id" title="Sil"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,66 @@
+@model MemberDashboardViewModel
+@{
+    ViewData["Title"] = "Panelim";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Merhaba, @Model.OwnerName</h1>
+        <p class="page-subtitle">Evcil dostlarınızın randevu ve aşı bilgileri burada.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" asp-controller="Pets" asp-action="Create"><i class="bi bi-plus-lg"></i> Evcil Hayvan Ekle</a>
+        <a class="btn btn-primary" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus"></i> Randevu Al</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Evcil Hayvanım", Model.PetCount.ToString(), "bi-heart", "danger")' /></div>
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Yaklaşan Randevu", Model.UpcomingAppointments.Count.ToString(), "bi-calendar-event", "primary")' /></div>
+    <div class="col-md-4"><partial name="_StatCard" model='new StatCardViewModel("Yaklaşan Aşı", Model.UpcomingVaccinations.Count.ToString(), "bi-shield-plus", "success")' /></div>
+</div>
+
+@if (Model.PetCount == 0)
+{
+    <div class="card mb-4">
+        <div class="empty-state">
+            <i class="bi bi-heart"></i>
+            <h2>Henüz evcil hayvan eklemediniz</h2>
+            <p>Randevu alabilmek için önce evcil hayvanınızı kaydedin.</p>
+            <a class="btn btn-primary" asp-controller="Pets" asp-action="Create"><i class="bi bi-plus-lg"></i> Evcil Hayvan Ekle</a>
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header">Yaklaşan Randevularım</div>
+            <partial name="_AppointmentTable" model="Model.UpcomingAppointments" view-data='new ViewDataDictionary(ViewData) { ["ShowOwner"] = false, ["EmptyText"] = "Yaklaşan randevunuz yok." }' />
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="card">
+            <div class="card-header">Yaklaşan Aşılar</div>
+            @if (Model.UpcomingVaccinations.Count == 0)
+            {
+                <div class="empty-state"><i class="bi bi-shield-check"></i><p class="mb-0">Yaklaşan aşı bulunmuyor.</p></div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var vaccination in Model.UpcomingVaccinations)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">@vaccination.VaccineName</div>
+                                <a class="small" asp-controller="Pets" asp-action="Details" asp-route-id="@vaccination.PetId">@vaccination.PetName</a>
+                            </div>
+                            <span class="badge text-bg-light border">@Display.Date(vaccination.NextDueDate)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

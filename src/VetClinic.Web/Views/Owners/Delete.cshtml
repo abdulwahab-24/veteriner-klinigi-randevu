@@ -1,0 +1,19 @@
+@model Owner
+@{
+    ViewData["Title"] = "Hayvan Sahibini Sil";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Hayvan Sahipleri</a></li>
+                <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.FirstName @Model.LastName</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Hayvan Sahibini Sil</h1>
+    </div>
+</div>
+
+<partial name="_DeleteConfirm" model='new DeleteConfirmViewModel(Model.Id, $"{Model.FirstName} {Model.LastName}", ViewData["BlockedReason"] as string)' />

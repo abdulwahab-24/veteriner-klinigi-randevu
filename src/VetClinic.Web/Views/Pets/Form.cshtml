@@ -1,0 +1,100 @@
+@model PetFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    var isAdmin = (bool)ViewData["IsAdmin"]!;
+    var owners = ViewData["Owners"] as SelectList;
+    ViewData["Title"] = isNew ? "Yeni Evcil Hayvan" : $"{Model.Name} - Düzenle";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Evcil Hayvanlar</a></li>
+                @if (!isNew)
+                {
+                    <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></li>
+                }
+                <li class="breadcrumb-item active" aria-current="page">@(isNew ? "Yeni" : "Düzenle")</li>
+            </ol>
+        </nav>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<div class="card" style="max-width: 860px">
+    <div class="card-body p-4">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                @if (isAdmin)
+                {
+                    <div class="col-12">
+                        <label asp-for="OwnerId" class="form-label"></label>
+                        <select asp-for="OwnerId" asp-items="owners" class="form-select">
+                            <option value="">-- Hayvan sahibi seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="OwnerId"></span>
+                    </div>
+                }
+                <div class="col-md-6">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Species" class="form-label"></label>
+                    <select asp-for="Species" asp-items="Html.GetEnumSelectList<Species>()" class="form-select">
+                        <option value="">-- Tür seçiniz --</option>
+                    </select>
+                    <span asp-validation-for="Species"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Breed" class="form-label"></label>
+                    <input asp-for="Breed" class="form-control" placeholder="örn. Tekir, Golden Retriever" />
+                    <span asp-validation-for="Breed"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Sex" class="form-label"></label>
+                    <select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"></select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="BirthDate" class="form-label"></label>
+                    <input asp-for="BirthDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="BirthDate"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="WeightKg" class="form-label"></label>
+                    <input asp-for="WeightKg" type="number" step="0.01" min="0.01" class="form-control" />
+                    <span asp-validation-for="WeightKg"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MicrochipNo" class="form-label"></label>
+                    <input asp-for="MicrochipNo" class="form-control" />
+                    <span asp-validation-for="MicrochipNo"></span>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsActive" class="form-check-input" role="switch" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Alerjiler, kronik rahatsızlıklar vb."></textarea>
+                    <span asp-validation-for="Notes"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+                <a asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@(isNew ? null : Model.Id)" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

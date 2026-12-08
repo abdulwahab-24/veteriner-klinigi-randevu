@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="card">
+    <div class="empty-state">
+        <i class="bi bi-shield-lock"></i>
+        <h2>Bu sayfaya erişim yetkiniz yok</h2>
+        <p>Görüntülemek istediğiniz sayfa hesabınızın rolüne açık değildir.</p>
+        <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Panele Dön</a>
+    </div>
+</div>
