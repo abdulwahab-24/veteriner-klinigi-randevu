@@ -14,7 +14,10 @@ namespace VetClinic.Web.Controllers;
 /// The Admin creates the veterinarian's login account here. Admin only.
 /// </summary>
 [Authorize(Roles = AppRoles.Admin)]
-public class VeterinariansController(VetClinicDbContext db, UserManager<ApplicationUser> userManager) : Controller
+public class VeterinariansController(
+    VetClinicDbContext db,
+    UserManager<ApplicationUser> userManager,
+    AppointmentService appointmentService) : Controller
 {
     public async Task<IActionResult> Index(string? search)
     {
@@ -238,6 +241,10 @@ public class VeterinariansController(VetClinicDbContext db, UserManager<Applicat
         if (!await db.Veterinarians.AnyAsync(v => v.Id == id))
             return NotFound();
 
+        // Same lock as booking: no appointment can be booked for this vet while the time off is checked and saved.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await appointmentService.LockAsync($"vet-{id}");
+
         string? error = null;
         if (!ModelState.IsValid || input.StartDateTime == null || input.EndDateTime == null)
             error = "İzin başlangıç ve bitiş zamanlarını girin.";
@@ -270,6 +277,7 @@ public class VeterinariansController(VetClinicDbContext db, UserManager<Applicat
             Reason = input.Reason?.Trim()
         });
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         TempData["Success"] = "İzin kaydedildi. Bu aralıkta randevu alınamaz.";
         return RedirectToAction(nameof(Details), new { id });

@@ -1,8 +1,8 @@
 namespace VetClinic.Web.Models.Entities;
 
 /// <summary>
-/// Personal access token for the MCP endpoint. The plaintext token is shown to the user once
-/// and never stored; only a keyed HMAC-SHA256 hash (32 bytes) is persisted.
+/// Personal access token for the REST API and the MCP endpoint. The plaintext token is shown to
+/// the user once and never stored; only its SHA-256 hash (32 bytes) is saved.
 /// </summary>
 public class McpAccessToken
 {

@@ -1,0 +1,118 @@
+@model AppointmentDetailsViewModel
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var can = Model.Permissions;
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Randevular</a></li>
+                <li class="breadcrumb-item active" aria-current="page">#@Model.Id</li>
+            </ol>
+        </nav>
+        <h1>
+            @Model.ServiceName
+            <span class="badge text-bg-@Display.StatusColor(Model.Status) fs-6 align-middle">@Display.StatusName(Model.Status)</span>
+        </h1>
+        <p class="page-subtitle"><i class="bi bi-clock me-1"></i>@Display.DateAndTime(Model.StartDateTime) - @Model.EndDateTime.ToString("HH:mm") (@Model.DurationMinutes dk)</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header">Randevu Bilgileri</div>
+            <div class="card-body">
+                <dl class="detail-list mb-0">
+                    <dt>Hasta</dt>
+                    <dd><a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.PetName</a> (@Display.SpeciesName(Model.Species))</dd>
+                    <dt>Sahibi</dt>
+                    <dd>@Model.OwnerName · @Model.OwnerPhone</dd>
+                    <dt>Hekim</dt>
+                    <dd>Vet. Hek. @Model.VeterinarianName</dd>
+                    <dt>Hizmet / Ücret</dt>
+                    <dd>@Model.ServiceName · @Display.Money(Model.Price)</dd>
+                    <dt>Not</dt>
+                    <dd>@(string.IsNullOrEmpty(Model.Notes) ? "-" : Model.Notes)</dd>
+                    <dt>Oluşturan</dt>
+                    <dd class="@(Model.StatusChangedAt == null ? "mb-0" : "")">@Model.CreatedByName · @Display.DateAndTime(Model.CreatedAt)</dd>
+                    @if (Model.StatusChangedAt != null)
+                    {
+                        <dt>Son durum değişikliği</dt>
+                        <dd>@Model.StatusChangedByName · @Display.DateAndTime(Model.StatusChangedAt)</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.StatusReason))
+                    {
+                        <dt>Açıklama</dt>
+                        <dd class="mb-0">@Model.StatusReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        @if (Model.ExaminationId != null)
+        {
+            <div class="card mb-3">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-clipboard2-pulse me-1"></i>Muayene kaydı mevcut</span>
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Examinations" asp-action="Details" asp-route-id="@Model.ExaminationId">Görüntüle</a>
+                </div>
+            </div>
+        }
+
+        @if (can.Any)
+        {
+            <div class="card">
+                <div class="card-header">İşlemler</div>
+                <div class="card-body d-grid gap-2">
+                    @if (can.CanApprove)
+                    {
+                        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Onayla</button>
+                        </form>
+                    }
+                    @if (can.CanAddExamination)
+                    {
+                        <a class="btn btn-primary" asp-controller="Examinations" asp-action="Create" asp-route-appointmentId="@Model.Id"><i class="bi bi-clipboard2-plus"></i> Muayene Kaydı Yaz</a>
+                    }
+                    @if (can.CanComplete)
+                    {
+                        <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-check2-all"></i> Tamamlandı</button>
+                        </form>
+                    }
+                    @if (can.CanMarkNoShow)
+                    {
+                        <form asp-action="NoShow" asp-route-id="@Model.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-person-x"></i> Gelmedi</button>
+                        </form>
+                    }
+                    @if (can.CanReject)
+                    {
+                        <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                            <label for="rejectReason" class="form-label small mb-1">Reddetme nedeni</label>
+                            <div class="input-group">
+                                <input id="rejectReason" name="Reason" class="form-control" maxlength="500" required placeholder="örn. Hekim bu saatte ameliyatta" />
+                                <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg"></i> Reddet</button>
+                            </div>
+                        </form>
+                    }
+                    @if (can.CanCancel)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+                            <label for="cancelReason" class="form-label small mb-1">İptal nedeni (isteğe bağlı)</label>
+                            <div class="input-group">
+                                <input id="cancelReason" name="Reason" class="form-control" maxlength="500" />
+                                <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Randevu iptal edilsin mi?')"><i class="bi bi-calendar-x"></i> İptal Et</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

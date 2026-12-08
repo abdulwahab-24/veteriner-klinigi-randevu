@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
@@ -7,6 +9,8 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Web.Data;
 using VetClinic.Web.Infrastructure;
+using VetClinic.Web.Mcp;
+using Microsoft.AspNetCore.Authorization;
 using VetClinic.Web.Models.Entities;
 using VetClinic.Web.Services;
 
@@ -56,6 +60,19 @@ builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<PetService>();
 builder.Services.AddScoped<VaccinationService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<AccessTokenService>();
+
+// REST API and MCP use personal access tokens ("Authorization: Bearer vc_..."), not the login cookie.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(ApiTokenAuthenticationHandler.SchemeName, null);
+
+// MCP server (Model Context Protocol) at /mcp: tools in Mcp/VetClinicMcpTools.cs.
+// Stateless HTTP: every request is independent and carries its own access token.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer(options => options.ServerInfo = new() { Name = "veteriner-klinigi", Version = "1.0.0" })
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetClinicMcpTools>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -71,7 +88,9 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"'{value}' geçerli bir değer değil.");
     messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Geçersiz değer.");
     messages.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan bir sayı olmalıdır.");
-});
+})
+// REST API: enum values are written as text ("Pending") instead of numbers.
+.AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 
@@ -106,6 +125,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// MCP endpoint: only requests with a valid personal access token (401 otherwise).
+app.MapMcp("/mcp")
+    .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = ApiTokenAuthenticationHandler.SchemeName });
 
 app.MapControllerRoute(
     name: "default",

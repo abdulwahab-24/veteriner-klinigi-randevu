@@ -1,0 +1,83 @@
+@model ExaminationFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Muayene Kaydı Yaz" : "Muayene Kaydını Düzenle";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Muayene Kayıtları</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@(isNew ? "Yeni" : "Düzenle")</li>
+            </ol>
+        </nav>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-subtitle">@Model.PetName · @Model.ServiceName · @Display.DateAndTime(Model.AppointmentStart)</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 900px">
+    <div class="card-body p-4">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post">
+            <input type="hidden" asp-for="AppointmentId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Complaint" class="form-label"></label>
+                    <textarea asp-for="Complaint" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Complaint"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="WeightKg" class="form-label"></label>
+                    <input asp-for="WeightKg" type="number" step="0.01" min="0.01" max="999" class="form-control" />
+                    <span asp-validation-for="WeightKg"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Temperature" class="form-label"></label>
+                    <input asp-for="Temperature" type="number" step="0.1" min="30" max="45" class="form-control" />
+                    <span asp-validation-for="Temperature"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Diagnosis" class="form-label"></label>
+                    <textarea asp-for="Diagnosis" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Diagnosis"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Treatment" class="form-label"></label>
+                    <textarea asp-for="Treatment" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Treatment"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Prescription" class="form-label"></label>
+                    <textarea asp-for="Prescription" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Prescription"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Notes"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+                @if (isNew)
+                {
+                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-outline-secondary">Vazgeç</a>
+                }
+                else
+                {
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                }
+            </div>
+            @if (isNew)
+            {
+                <p class="form-text mb-0 mt-2">Kayıt kaydedildiğinde randevu "Tamamlandı" olarak işaretlenir ve hastanın kilosu güncellenir.</p>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,53 @@
+@model List<AppointmentRowViewModel>
+@{
+    ViewData["Title"] = "Randevular";
+    var status = ViewData["Status"] as AppointmentStatus?;
+    var period = ViewData["Period"] as string;
+    var canBook = (bool)ViewData["CanBook"]!;
+    var pending = (int)ViewData["PendingCount"]!;
+    var periods = new[] { ("upcoming", "Yaklaşan"), ("past", "Geçmiş"), ("all", "Tümü") };
+}
+
+<div class="page-header">
+    <div>
+        <h1>Randevular</h1>
+        <p class="page-subtitle">
+            @Model.Count kayıt
+            @if (pending > 0) { <span class="badge text-bg-warning ms-1">@pending onay bekliyor</span> }
+        </p>
+    </div>
+    @if (canBook)
+    {
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-calendar-plus"></i> Randevu Al</a>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body border-bottom">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="btn-group w-100" role="group" aria-label="Dönem">
+                    @foreach (var (value, text) in periods)
+                    {
+                        <input type="radio" class="btn-check" name="period" id="p-@value" value="@value" checked="@(period == value)" onchange="this.form.submit()" />
+                        <label class="btn btn-outline-primary" for="p-@value">@text</label>
+                    }
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select" aria-label="Durum" onchange="this.form.submit()">
+                    <option value="">Tüm durumlar</option>
+                    @foreach (var s in Enum.GetValues<AppointmentStatus>())
+                    {
+                        <option value="@s" selected="@(status == s)">@Display.StatusName(s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-funnel"></i> Filtrele</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+    <partial name="_AppointmentTable" model="Model" view-data='new ViewDataDictionary(ViewData) { ["EmptyText"] = "Bu filtreye uyan randevu yok." }' />
+</div>

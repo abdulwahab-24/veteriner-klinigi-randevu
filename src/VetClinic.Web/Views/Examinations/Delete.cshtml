@@ -1,0 +1,18 @@
+@model ExaminationRecord
+@{
+    ViewData["Title"] = "Muayene Kaydını Sil";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Muayene Kayıtları</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Muayene Kaydını Sil</h1>
+    </div>
+</div>
+
+<partial name="_DeleteConfirm" model='new DeleteConfirmViewModel(Model.Id, $"{Model.Pet.Name} - {Display.DateAndTime(Model.ExaminationDate)}", ViewData["BlockedReason"] as string)' />

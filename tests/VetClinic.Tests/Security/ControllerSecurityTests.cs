@@ -32,7 +32,7 @@ public class ControllerSecurityTests
         var type = MvcControllers().Single(t => t.Name == controllerName);
 
         Assert.NotNull(type.GetCustomAttribute<AuthorizeAttribute>(inherit: true));
-        Assert.Empty(type.GetMethods().Where(m => m.GetCustomAttribute<AllowAnonymousAttribute>() != null));
+        Assert.DoesNotContain(type.GetMethods(), m => m.GetCustomAttribute<AllowAnonymousAttribute>() != null);
     }
 
     [Fact]

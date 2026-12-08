@@ -1,0 +1,102 @@
+@model List<McpAccessToken>
+@{
+    ViewData["Title"] = "API / MCP Erişimi";
+    var newToken = ViewData["NewToken"] as string;
+    var now = DateTime.Now;
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>API / MCP Erişimi</h1>
+        <p class="page-subtitle">REST API'yi ve MCP sunucusunu kullanmak için kişisel erişim anahtarı oluşturun. Anahtar sizin yetkilerinizle çalışır.</p>
+    </div>
+</div>
+
+@if (newToken != null)
+{
+    <div class="alert alert-success">
+        <h2 class="h6"><i class="bi bi-key me-1"></i>Yeni anahtarınız</h2>
+        <p class="mb-2">Bu anahtarı şimdi kopyalayın; <strong>bir daha gösterilmeyecek</strong>.</p>
+        <div class="input-group">
+            <input id="newToken" class="form-control font-monospace" value="@newToken" readonly aria-label="Erişim anahtarı" />
+            <button class="btn btn-outline-success" type="button" onclick="navigator.clipboard.writeText(document.getElementById('newToken').value); this.innerText='Kopyalandı';">Kopyala</button>
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Yeni Anahtar</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    <div class="mb-3">
+                        <label for="Name" class="form-label">Anahtar adı</label>
+                        <input id="Name" name="Name" class="form-control" maxlength="100" required placeholder="örn. MCP istemcim" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="ValidDays" class="form-label">Geçerlilik</label>
+                        <select id="ValidDays" name="ValidDays" class="form-select">
+                            <option value="7">7 gün</option>
+                            <option value="30" selected>30 gün</option>
+                            <option value="90">90 gün</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Anahtar Oluştur</button>
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Kullanım</div>
+            <div class="card-body small">
+                <p class="mb-1">REST API örneği:</p>
+                <pre class="bg-light p-2 rounded small mb-2"><code>curl -H "Authorization: Bearer vc_..." @baseUrl/api/veterinarians</code></pre>
+                <p class="mb-1">MCP sunucu adresi:</p>
+                <pre class="bg-light p-2 rounded small mb-0"><code>@baseUrl/mcp</code></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Anahtarlarım</div>
+            @if (Model.Count == 0)
+            {
+                <div class="empty-state"><i class="bi bi-key"></i><p class="mb-0">Henüz anahtar oluşturmadınız.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Ad</th><th>Anahtar</th><th>Oluşturma</th><th>Son kullanım</th><th>Durum</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var t in Model)
+                            {
+                                var active = t.RevokedAt == null && t.ExpiresAt > now;
+                                <tr>
+                                    <td class="fw-semibold">@t.Name</td>
+                                    <td class="font-monospace small">@t.TokenPrefix…</td>
+                                    <td class="text-nowrap small">@Display.Date(t.CreatedAt)</td>
+                                    <td class="text-nowrap small">@(t.LastUsedAt.HasValue ? Display.DateAndTime(t.LastUsedAt) : "-")</td>
+                                    <td>
+                                        @if (t.RevokedAt != null) { <span class="badge text-bg-secondary">İptal edildi</span> }
+                                        else if (!active) { <span class="badge text-bg-warning">Süresi doldu</span> }
+                                        else { <span class="badge text-bg-success">@Display.Date(t.ExpiresAt) tarihine kadar</span> }
+                                    </td>
+                                    <td class="table-actions">
+                                        @if (t.RevokedAt == null)
+                                        {
+                                            <form asp-action="Revoke" asp-route-id="@t.Id" method="post" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Anahtar iptal edilsin mi?')">İptal Et</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

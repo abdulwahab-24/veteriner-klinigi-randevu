@@ -1,0 +1,124 @@
+@model AppointmentCreateViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var pets = ViewData["Pets"] as SelectList;
+    var vets = ViewData["Veterinarians"] as SelectList;
+    var today = DateTime.Today;
+    var selectedService = Model.Services.FirstOrDefault(s => s.Id == Model.ServiceId);
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Randevular</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Randevu Al</li>
+            </ol>
+        </nav>
+        <h1>Randevu Al</h1>
+        <p class="page-subtitle">Evcil hayvanınızı, hizmeti ve tarihi seçin; uygun saatler listelenir.</p>
+    </div>
+</div>
+
+@if (pets == null || !pets.Any())
+{
+    <div class="card"><div class="empty-state">
+        <i class="bi bi-heart"></i>
+        <h2>Önce bir evcil hayvan ekleyin</h2>
+        <a class="btn btn-primary" asp-controller="Pets" asp-action="Create">Evcil Hayvan Ekle</a>
+    </div></div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-header"><span class="badge rounded-pill text-bg-primary me-2">1</span>Randevu bilgileri</div>
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-6 col-xl-3">
+                    <label asp-for="PetId" class="form-label"></label>
+                    <select asp-for="PetId" asp-items="pets" class="form-select" required>
+                        <option value="">-- Seçiniz --</option>
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-4">
+                    <label asp-for="ServiceId" class="form-label"></label>
+                    <select asp-for="ServiceId" class="form-select" required>
+                        <option value="">-- Seçiniz --</option>
+                        @foreach (var s in Model.Services)
+                        {
+                            <option value="@s.Id" selected="@(Model.ServiceId == s.Id)">@s.Name (@s.DurationMinutes dk · @Display.Money(s.Price))</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label asp-for="Date" class="form-label"></label>
+                    <input asp-for="Date" type="date" class="form-control" required
+                           min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(VetClinic.Web.Services.AppointmentService.MaxDaysAhead).ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <label asp-for="VeterinarianId" class="form-label"></label>
+                    <select asp-for="VeterinarianId" asp-items="vets" class="form-select">
+                        <option value="">Fark etmez</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Uygun Saatleri Göster</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Searched)
+    {
+        <form asp-action="Create" method="post">
+            <input type="hidden" asp-for="PetId" />
+            <input type="hidden" asp-for="ServiceId" />
+            <input type="hidden" asp-for="Date" />
+            <input type="hidden" asp-for="VeterinarianId" />
+            <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+            <div class="card mb-3">
+                <div class="card-header">
+                    <span class="badge rounded-pill text-bg-primary me-2">2</span>
+                    @Display.Date(Model.Date!.Value) için uygun saatler
+                    @if (selectedService != null) { <span class="text-secondary fw-normal">· @selectedService.Name, @selectedService.DurationMinutes dakika</span> }
+                </div>
+                @if (Model.AvailableVeterinarians.Count == 0)
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-x"></i>
+                        <h2>Bu gün için uygun saat yok</h2>
+                        <p class="mb-0">Klinik kapalı olabilir, hekimler dolu veya izinli olabilir. Lütfen başka bir tarih deneyin.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="card-body">
+                        @foreach (var vet in Model.AvailableVeterinarians)
+                        {
+                            <div class="mb-4">
+                                <h2 class="h6 mb-1"><i class="bi bi-person-badge me-1"></i>Vet. Hek. @vet.Name</h2>
+                                @if (vet.Specialties.Count > 0) { <p class="small text-secondary mb-2">@string.Join(", ", vet.Specialties)</p> }
+                                <div class="slot-grid">
+                                    @foreach (var slot in vet.Slots)
+                                    {
+                                        var value = $"{vet.VeterinarianId}|{slot.Start:yyyy-MM-ddTHH:mm}";
+                                        var id = $"s-{vet.VeterinarianId}-{slot.Start:HHmm}";
+                                        <input type="radio" class="btn-check" name="Slot" id="@id" value="@value" required />
+                                        <label class="btn btn-outline-primary btn-sm" for="@id">@slot.Start.ToString("HH:mm")</label>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        <div class="mb-3">
+                            <label asp-for="Notes" class="form-label"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="2" placeholder="örn. iştahsızlık, yıllık kontrol"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Randevu Talebi Oluştur</button>
+                        <p class="form-text mb-0 mt-2">Randevunuz hekim onayına kadar "Bekliyor" durumunda kalır.</p>
+                    </div>
+                }
+            </div>
+        </form>
+    }
+}
