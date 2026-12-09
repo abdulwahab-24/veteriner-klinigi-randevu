@@ -3,14 +3,11 @@
     ViewData["Title"] = "Giriş Yap";
 }
 
-<div class="auth-wrapper">
-    <div class="card auth-card">
-        <div class="card-body p-4 p-md-5">
-            <div class="text-center mb-4">
-                <span class="feature-icon mb-3"><i class="bi bi-box-arrow-in-right"></i></span>
-                <h1 class="h4 fw-bold">Giriş Yap</h1>
-                <p class="text-secondary mb-0">VetKlinik hesabınıza giriş yapın.</p>
-            </div>
+<div class="auth">
+    <div class="auth-panel">
+        <div class="auth-form">
+            <h1 class="auth-title">Giriş yap</h1>
+            <p class="auth-lead">Randevularınızı ve evcil hayvanlarınızın kayıtlarını görmek için giriş yapın.</p>
 
             <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -30,14 +27,15 @@
                     <label asp-for="RememberMe" class="form-check-label"></label>
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Giriş yap</button>
             </form>
 
-            <p class="text-center text-secondary mt-4 mb-0">
-                Hesabınız yok mu? <a asp-action="Register">Hemen kayıt olun</a>
-            </p>
+            <p class="auth-switch">Hesabınız yok mu? <a asp-action="Register">Kayıt olun</a></p>
         </div>
     </div>
+    <aside class="auth-aside" aria-hidden="true">
+        <img src="~/images/clinic-vet-cat.webp" width="880" height="1100" alt="" />
+    </aside>
 </div>
 
 @section Scripts {
