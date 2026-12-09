@@ -1,46 +1,54 @@
 @model List<AppointmentRowViewModel>
-@* Shared appointment table used by the dashboards and appointment lists. *@
+@* Shared appointment table used by the dashboards and appointment lists.
+   Below 768px it becomes a list of labelled rows (.table-stack), so nothing scrolls sideways. *@
 @{
     var showOwner = ViewData["ShowOwner"] as bool? ?? true;
     var showVeterinarian = ViewData["ShowVeterinarian"] as bool? ?? true;
+    var showPet = ViewData["ShowPet"] as bool? ?? true;
     var emptyText = ViewData["EmptyText"] as string ?? "Gösterilecek randevu yok.";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
 }
 @if (Model.Count == 0)
 {
-    <div class="empty-state">
-        <i class="bi bi-calendar2-week"></i>
-        <p class="mb-0">@emptyText</p>
+    <div class="empty-state empty-state-sm">
+        <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+        <p>@emptyText</p>
     </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-hover table-stack">
             <thead>
                 <tr>
-                    <th>Tarih / Saat</th>
-                    <th>Hasta</th>
-                    @if (showOwner) { <th>Sahibi</th> }
-                    @if (showVeterinarian) { <th>Hekim</th> }
-                    <th>Hizmet</th>
-                    <th>Durum</th>
-                    <th class="text-end">İşlem</th>
+                    <th scope="col">Tarih</th>
+                    @if (showPet) { <th scope="col">Hasta</th> }
+                    @if (showVeterinarian) { <th scope="col">Hekim</th> }
+                    <th scope="col">Hizmet</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col" class="text-end"><span class="visually-hidden">İşlem</span></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var row in Model)
                 {
                     <tr>
-                        <td class="text-nowrap">@Display.DateAndTime(row.StartDateTime)</td>
-                        <td>@row.PetName</td>
-                        @if (showOwner) { <td>@row.OwnerName</td> }
-                        @if (showVeterinarian) { <td>@row.VeterinarianName</td> }
-                        <td>@row.ServiceName</td>
-                        <td><span class="badge text-bg-@Display.StatusColor(row.Status)">@Display.StatusName(row.Status)</span></td>
+                        <td data-label="Tarih" class="text-nowrap">
+                            <span class="cell-primary tabular">@row.StartDateTime.ToString("d MMM yyyy", tr)</span>
+                            <span class="cell-sub tabular">@row.StartDateTime.ToString("ddd", tr), @row.StartDateTime.ToString("HH:mm")</span>
+                        </td>
+                        @if (showPet)
+                        {
+                            <td data-label="Hasta">
+                                <span class="cell-primary">@row.PetName</span>
+                                @if (showOwner) { <span class="cell-sub">@row.OwnerName</span> }
+                            </td>
+                        }
+                        @if (showVeterinarian) { <td data-label="Hekim">@row.VeterinarianName</td> }
+                        <td data-label="Hizmet">@row.ServiceName</td>
+                        <td data-label="Durum"><span class="chip chip-status chip-@Display.StatusColor(row.Status)">@Display.StatusName(row.Status)</span></td>
                         <td class="table-actions">
-                            <a class="btn btn-sm btn-outline-primary" asp-controller="Appointments" asp-action="Details" asp-route-id="@row.Id">
-                                <i class="bi bi-eye"></i> Detay
-                            </a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Appointments" asp-action="Details" asp-route-id="@row.Id">Detay<span class="visually-hidden">: @row.PetName, @Display.DateAndTime(row.StartDateTime)</span></a>
                         </td>
                     </tr>
                 }

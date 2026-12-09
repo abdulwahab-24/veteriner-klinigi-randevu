@@ -1,0 +1,101 @@
+/* ==========================================================================
+   VetKlinik dashboards: Admin, Veterinarian and Member start pages.
+   Uses tokens.css and the shared components in site.css (metric strip,
+   status bar, timeline, chips). Sections: 1 layout · 2 attention band
+   · 3 status overview · 4 quick actions · 5 schedule and due lists
+   ========================================================================== */
+
+/* 1. Layout -------------------------------------------------------------- */
+
+/* Main column + narrow side column; the side column drops below on laptops. */
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); gap: var(--vc-space-6); align-items: start; }
+.dash-grid > * { min-width: 0; }
+.dash-stack { display: grid; gap: var(--vc-space-6); align-content: start; }
+.dash-section { margin-bottom: var(--vc-space-6); }
+@media (max-width: 1199.98px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.panel-title { display: flex; align-items: center; gap: var(--vc-space-2); margin: 0; font-size: var(--vc-fs-h3); font-weight: 700; }
+.panel-count { font-size: var(--vc-fs-label); font-weight: 600; color: var(--vc-text-2); font-variant-numeric: tabular-nums; }
+
+/* 2. Attention band: the one thing that needs a decision now ------------- */
+
+.attention {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-3) var(--vc-space-4);
+  padding: var(--vc-space-4) var(--vc-space-5); margin-bottom: var(--vc-space-6);
+  background: var(--vc-warning-bg); border: 1px solid #F0D3A4; border-radius: var(--vc-radius);
+}
+.attention-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--vc-surface); color: var(--vc-warning); font-size: 1.15rem;
+}
+.attention-body { flex: 1 1 16rem; min-width: 0; }
+.attention-title { margin: 0; font-size: var(--vc-fs-body); font-weight: 700; color: var(--vc-text); }
+.attention-text { margin: 0; font-size: var(--vc-fs-table); color: var(--vc-text-2); }
+.attention .btn { flex-shrink: 0; }
+.attention.is-clear { background: var(--vc-surface); border-color: var(--vc-border); }
+.attention.is-clear .attention-icon { background: var(--vc-success-bg); color: var(--vc-success); }
+@media (max-width: 575.98px) {
+  .attention .btn { width: 100%; }
+}
+
+/* 3. Appointment status overview ---------------------------------------- */
+
+.status-overview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--vc-space-6); align-items: center; }
+.status-total { padding-right: var(--vc-space-6); border-right: 1px solid var(--vc-border); }
+.status-total-value { display: block; font-size: 2.25rem; font-weight: 750; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.status-total-label { display: block; margin-top: var(--vc-space-2); font-size: var(--vc-fs-label); font-weight: 600; color: var(--vc-text-2); }
+.status-legend a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: var(--vc-space-2); border-radius: var(--vc-radius-sm); }
+.status-legend a:hover { color: var(--vc-teal-700); }
+.status-legend a:hover strong { text-decoration: underline; }
+@media (max-width: 575.98px) {
+  .status-overview { grid-template-columns: 1fr; gap: var(--vc-space-4); }
+  .status-total { padding: 0 0 var(--vc-space-4); border-right: 0; border-bottom: 1px solid var(--vc-border); }
+}
+
+/* Revenue is the one money figure: it gets the brand colour, not a bigger card. */
+.metric-money .metric-value { color: var(--vc-teal-700); }
+
+/* 4. Quick actions ------------------------------------------------------- */
+
+.quick-actions { list-style: none; margin: 0; padding: var(--vc-space-2); }
+.quick-action {
+  display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; gap: var(--vc-space-3); align-items: center;
+  padding: var(--vc-space-2) var(--vc-space-3); border-radius: var(--vc-radius-sm);
+  color: var(--vc-text); text-decoration: none;
+  transition: background-color 0.15s var(--vc-ease);
+}
+.quick-action:hover { background: var(--vc-teal-50); color: var(--vc-text); }
+.quick-action:focus-visible { outline: none; box-shadow: var(--vc-focus-ring); }
+.quick-action-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; border-radius: var(--vc-radius-sm);
+  background: var(--vc-teal-50); color: var(--vc-teal-600); font-size: var(--vc-icon);
+}
+.quick-action-title { display: block; font-weight: 600; font-size: var(--vc-fs-table); }
+.quick-action-desc { display: block; font-size: var(--vc-fs-label); color: var(--vc-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-action > .bi-chevron-right { color: var(--vc-text-2); font-size: 0.8rem; }
+
+/* 5. Schedule (vet) and due lists (member) ------------------------------ */
+
+/* Day header above a timeline: weekday + date, and the count on the right. */
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--vc-space-3); }
+.timeline-item.is-past .timeline-time { color: var(--vc-text-2); }
+.timeline-item.is-next { background: var(--vc-teal-50); box-shadow: inset 3px 0 0 var(--vc-teal-600); }
+
+/* Upcoming vaccination doses with days left. */
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-item { display: flex; align-items: center; gap: var(--vc-space-3); padding: var(--vc-space-3) var(--vc-space-5); border-top: 1px solid var(--vc-border); }
+.due-item:first-child { border-top: 0; }
+.due-item .due { margin-left: auto; }
+.due-main { min-width: 0; }
+.due-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.due-meta { font-size: var(--vc-fs-label); color: var(--vc-text-2); }
+@media (max-width: 575.98px) {
+  .due-item { padding: var(--vc-space-3) var(--vc-space-4); }
+}
+
+/* Member welcome: the booking call to action next to the greeting. */
+.welcome-actions { display: flex; flex-wrap: wrap; gap: var(--vc-space-2); }

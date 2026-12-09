@@ -1,18 +1,41 @@
-﻿@{
+﻿@using VetClinic.Web.Models.Entities
+@{
     var signedIn = User.Identity?.IsAuthenticated == true;
     var title = ViewData["Title"] as string;
+    var userName = User.Identity?.Name ?? "";
+    var initial = string.IsNullOrEmpty(userName) ? "?" : userName.Substring(0, 1).ToUpperInvariant();
+    var roleName = User.IsInRole(AppRoles.Admin) ? "Yönetici" : User.IsInRole(AppRoles.Veterinarian) ? "Veteriner Hekim" : "Üye";
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    bool IsPage(string c, string a) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && string.Equals(action, a, StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A3A3A" />
     <title>@(string.IsNullOrEmpty(title) ? "VetKlinik" : $"{title} - VetKlinik")</title>
+    <link rel="preload" href="~/fonts/figtree/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (signedIn)
+    {
+        @* Page-group styles of the signed-in application (all built from tokens.css). *@
+        <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/records.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    }
 </head>
-<body>
+<body class="@(signedIn ? "is-app" : "is-public")">
+    <a class="skip-link" href="#main">İçeriğe geç</a>
+
     @if (signedIn)
     {
         <div class="app-shell">
@@ -20,60 +43,103 @@
 
             <div class="app-main">
                 <header class="app-topbar">
-                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
+                    <button class="btn btn-outline-secondary btn-icon d-lg-none" type="button"
                             data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Menüyü aç">
-                        <i class="bi bi-list"></i>
+                        <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
-                    <span class="fw-semibold text-truncate">@title</span>
-                    <div class="ms-auto d-flex align-items-center gap-2">
-                        <span class="d-none d-sm-inline text-secondary small">@User.Identity?.Name</span>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-box-arrow-right"></i><span class="d-none d-md-inline ms-1">Çıkış</span>
-                            </button>
-                        </form>
+                    <a class="brand topbar-brand" asp-controller="Dashboard" asp-action="Index">
+                        <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>VetKlinik
+                    </a>
+                    <span class="topbar-title">@title</span>
+
+                    <div class="dropdown ms-auto">
+                        <button class="topbar-user" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Hesap menüsü">
+                            <span class="avatar" aria-hidden="true">@initial</span>
+                            <span class="d-none d-md-inline text-truncate">@userName</span>
+                            <i class="bi bi-chevron-down small text-secondary" aria-hidden="true"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <div class="px-3 py-2">
+                                <div class="fw-semibold text-break-anywhere">@userName</div>
+                                <div class="small text-secondary">@roleName</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" asp-controller="AccessTokens" asp-action="Index"><i class="bi bi-key" aria-hidden="true"></i> API / MCP erişimi</a>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Çıkış yap</button>
+                            </form>
+                        </div>
                     </div>
                 </header>
 
-                <main class="app-content" role="main">
+                <main class="app-content" id="main" tabindex="-1">
                     @RenderBody()
                 </main>
             </div>
         </div>
+        <partial name="_ConfirmDialog" />
     }
     else
     {
-        <nav class="navbar navbar-expand-md public-navbar">
-            <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-heart-pulse-fill"></i> VetKlinik
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav"
-                        aria-controls="publicNav" aria-expanded="false" aria-label="Menüyü aç">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="publicNav">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetlerimiz</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hekimler">Hekimlerimiz</a></li>
-                    </ul>
-                    <div class="d-flex gap-2">
-                        <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Login">Giriş Yap</a>
-                        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+        <header class="site-header">
+            <nav class="navbar navbar-expand-md" aria-label="Ana menü">
+                <div class="container">
+                    <a class="brand navbar-brand" asp-controller="Home" asp-action="Index">
+                        <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>VetKlinik
+                    </a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav"
+                            aria-controls="publicNav" aria-expanded="false" aria-label="Menüyü aç">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse navbar-collapse" id="publicNav">
+                        <ul class="navbar-nav mx-md-auto">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hekimler">Hekimlerimiz</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="saatler">Çalışma saatleri</a></li>
+                        </ul>
+                        <div class="site-header-actions">
+                            <a class="btn btn-link @(IsPage("Account", "Login") ? "active" : "")" asp-controller="Account" asp-action="Login">Giriş yap</a>
+                            <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Randevu için kayıt ol</a>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </nav>
+            </nav>
+        </header>
 
-        <main role="main" class="container py-4">
+        <main id="main" tabindex="-1">
             @RenderBody()
         </main>
 
-        <footer class="public-footer py-3">
-            <div class="container d-flex flex-wrap justify-content-between gap-2">
-                <span>&copy; @DateTime.Now.Year VetKlinik - Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
-                <a asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+        <footer class="site-footer">
+            <div class="container">
+                <div class="site-footer-grid">
+                    <div class="site-footer-about">
+                        <a class="brand" asp-controller="Home" asp-action="Index">
+                            <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>VetKlinik
+                        </a>
+                        <p>Veteriner kliniği randevu ve hasta takip sistemi. Randevunuzu çevrim içi alın, aşı takviminizi ve muayene geçmişinizi buradan izleyin.</p>
+                    </div>
+                    <nav aria-labelledby="footer-clinic">
+                        <h2 class="site-footer-title" id="footer-clinic">Klinik</h2>
+                        <ul class="site-footer-links">
+                            <li><a asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetlerimiz</a></li>
+                            <li><a asp-controller="Home" asp-action="Index" asp-fragment="hekimler">Hekimlerimiz</a></li>
+                            <li><a asp-controller="Home" asp-action="Index" asp-fragment="saatler">Çalışma saatleri</a></li>
+                        </ul>
+                    </nav>
+                    <nav aria-labelledby="footer-account">
+                        <h2 class="site-footer-title" id="footer-account">Hesap</h2>
+                        <ul class="site-footer-links">
+                            <li><a asp-controller="Account" asp-action="Register">Kayıt ol</a></li>
+                            <li><a asp-controller="Account" asp-action="Login">Giriş yap</a></li>
+                            <li><a asp-controller="Home" asp-action="Privacy">Gizlilik</a></li>
+                        </ul>
+                    </nav>
+                </div>
+                <div class="site-footer-bottom">
+                    <span>&copy; @DateTime.Now.Year VetKlinik</span>
+                    <span>Fotoğraflar Unsplash lisansıyla kullanılmıştır.</span>
+                </div>
             </div>
         </footer>
     }

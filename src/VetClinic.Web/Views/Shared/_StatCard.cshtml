@@ -1,8 +1,7 @@
 @model StatCardViewModel
-<div class="card stat-card">
-    <span class="stat-icon bg-@Model.Color-subtle text-@Model.Color-emphasis"><i class="bi @Model.Icon"></i></span>
-    <div>
-        <div class="stat-value">@Model.Value</div>
-        <div class="stat-label">@Model.Label</div>
-    </div>
+@* One key number. The colour comes from the design tokens, not from the model,
+   so every metric looks the same and only the label and icon differ. *@
+<div class="metric">
+    <div class="metric-label"><i class="bi @Model.Icon" aria-hidden="true"></i>@Model.Label</div>
+    <div class="metric-value">@Model.Value</div>
 </div>

@@ -1,0 +1,20 @@
+@* One confirmation dialog for the whole application. A button with data-confirm="question"
+   opens it (see site.js); "Onayla" then sends the button's own form. Without JavaScript the
+   form is sent directly, exactly as before. *@
+<div class="modal fade" id="confirmDialog" tabindex="-1" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogText" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body d-flex gap-3">
+                <span class="confirm-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+                <div class="min-w-0">
+                    <h2 class="modal-title h5" id="confirmDialogTitle">Emin misiniz?</h2>
+                    <p class="mb-0 text-secondary" id="confirmDialogText" data-confirm-message></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-danger" data-confirm-accept>Devam et</button>
+            </div>
+        </div>
+    </div>
+</div>

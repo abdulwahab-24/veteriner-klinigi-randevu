@@ -1,0 +1,170 @@
+/* ==========================================================================
+   VetKlinik public pages: homepage, login, register, privacy.
+   Loaded only for visitors who are not signed in. Uses tokens.css.
+   ========================================================================== */
+
+body.is-public { background: var(--vc-surface); }
+/* In-page links (#hizmetler, #hekimler, #saatler) stop below the sticky header. */
+html { scroll-padding-top: 5rem; }
+
+/* Header ------------------------------------------------------------------ */
+.site-header { position: sticky; top: 0; z-index: 1030; background: rgba(255, 255, 255, 0.94); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--vc-border); }
+.site-header .navbar { --bs-navbar-padding-y: 0.75rem; --bs-navbar-nav-link-padding-x: 0.9rem; --bs-navbar-color: var(--vc-text-2); --bs-navbar-hover-color: var(--vc-teal-700); --bs-navbar-active-color: var(--vc-teal-700); }
+.site-header .brand { color: var(--vc-teal-900); }
+.site-header .nav-link { font-weight: 600; font-size: 0.9375rem; }
+.site-header .navbar-toggler { border: 1px solid var(--vc-border); border-radius: var(--vc-radius-sm); padding: 0.35rem 0.6rem; font-size: 1.35rem; color: var(--vc-text); }
+.site-header .navbar-toggler:focus { box-shadow: var(--vc-focus-ring); }
+.site-header-actions { display: flex; gap: var(--vc-space-2); align-items: center; }
+.site-header-actions .btn-link { color: var(--vc-text); }
+.site-header-actions .btn-link:hover, .site-header-actions .btn-link.active { color: var(--vc-teal-700); }
+@media (max-width: 767.98px) {
+  .site-header .navbar-collapse { padding: var(--vc-space-3) 0 var(--vc-space-2); }
+  .site-header .nav-link { padding: 0.65rem 0; }
+  .site-header-actions { flex-direction: column; align-items: stretch; margin-top: var(--vc-space-2); }
+}
+
+/* Sections ---------------------------------------------------------------- */
+.section { padding: var(--vc-space-16) 0; }
+.section-muted { background: var(--vc-bg); }
+.section-heading { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); letter-spacing: -0.02em; margin-bottom: var(--vc-space-3); }
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--vc-space-2) var(--vc-space-8); margin-bottom: var(--vc-space-8); }
+.section-head .section-heading { margin: 0; }
+.section-head p { margin: 0; color: var(--vc-text-2); max-width: 44ch; }
+
+/* Hero -------------------------------------------------------------------- */
+.hero { padding: var(--vc-space-16) 0 var(--vc-space-12); background: var(--vc-teal-50); overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--vc-space-12); align-items: center; }
+.hero-title { font-size: clamp(2.4rem, 1.5rem + 3.4vw, 4.1rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.04; color: var(--vc-teal-950); max-width: 13ch; margin-bottom: var(--vc-space-6); }
+.hero-lead { font-size: 1.125rem; line-height: 1.6; color: var(--vc-text-2); max-width: 52ch; margin-bottom: var(--vc-space-8); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--vc-space-3); margin-bottom: var(--vc-space-8); }
+.hero-points { display: flex; flex-wrap: wrap; gap: var(--vc-space-3) var(--vc-space-6); margin: 0; padding: 0; list-style: none; color: var(--vc-text); font-weight: 500; font-size: var(--vc-fs-table); }
+.hero-points li { display: inline-flex; align-items: center; gap: var(--vc-space-2); }
+.hero-points .bi { color: var(--vc-teal-600); font-size: var(--vc-icon); }
+
+/* The photo sits on a solid deep-teal plate offset to the lower right: the one bold shape on the page. */
+.hero-media { position: relative; margin: 0 var(--vc-space-6) var(--vc-space-6) 0; justify-self: end; width: 100%; max-width: 480px; }
+.hero-media::before { content: ""; position: absolute; inset: var(--vc-space-6) calc(-1 * var(--vc-space-6)) calc(-1 * var(--vc-space-6)) var(--vc-space-6); border-radius: var(--vc-radius-lg); background: var(--vc-teal-900); }
+.hero-media img { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--vc-radius-lg); background: var(--vc-teal-100); }
+
+/* The clinic's opening tag: today's real hours from the database. */
+.clinic-tag { position: absolute; left: calc(-1 * var(--vc-space-8)); bottom: var(--vc-space-8); display: grid; gap: 0.1rem; min-width: 12.5rem; padding: var(--vc-space-4) var(--vc-space-5); background: var(--vc-surface); border-radius: var(--vc-radius); box-shadow: var(--vc-shadow-raised); }
+.clinic-tag-state { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--vc-fs-label); font-weight: 700; }
+.clinic-tag-state::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+.clinic-tag-state.is-open { color: var(--vc-success); }
+.clinic-tag-state.is-closed { color: var(--vc-neutral); }
+.clinic-tag-day { color: var(--vc-text-2); font-size: var(--vc-fs-label); }
+.clinic-tag-hours { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; color: var(--vc-text); }
+
+/* Steps (a real sequence, so it is numbered) ------------------------------- */
+.section-steps { padding-bottom: 0; }
+.steps { counter-reset: step; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--vc-space-8); margin: 0; padding: 0; list-style: none; }
+/* The line that joins the three markers. */
+.steps::before { content: ""; position: absolute; top: 1.5rem; left: 1.5rem; right: calc(33.333% - 1.5rem); height: 2px; background: var(--vc-teal-200); }
+.steps li { counter-increment: step; position: relative; }
+.steps li::before { content: counter(step); position: relative; display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--vc-teal-900); color: #fff; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 6px var(--vc-surface); }
+.steps h3 { font-size: var(--vc-fs-h3); margin: var(--vc-space-5) 0 var(--vc-space-2); }
+.steps-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-3) var(--vc-space-5); margin-top: var(--vc-space-10); }
+.steps-cta a:not(.btn) { font-weight: 600; }
+.steps p { color: var(--vc-text-2); margin: 0; max-width: 36ch; }
+
+/* Services as a price list ------------------------------------------------ */
+.service-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--vc-space-12); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--vc-border); }
+.service-item { display: flex; justify-content: space-between; gap: var(--vc-space-6); padding: var(--vc-space-5) 0; border-bottom: 1px solid var(--vc-border); }
+.service-main { min-width: 0; }
+.service-main h3 { font-size: var(--vc-fs-h3); margin: 0 0 var(--vc-space-1); }
+.service-main p { margin: 0; color: var(--vc-text-2); font-size: var(--vc-fs-table); }
+.service-meta { display: flex; flex-direction: column; align-items: flex-end; gap: var(--vc-space-1); flex-shrink: 0; text-align: right; }
+.service-price { font-weight: 750; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--vc-teal-900); white-space: nowrap; }
+.service-duration { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--vc-fs-label); color: var(--vc-text-2); white-space: nowrap; }
+
+/* Veterinarians ----------------------------------------------------------- */
+.vet-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--vc-space-4); margin: 0; padding: 0; list-style: none; }
+.vet-item { display: flex; gap: var(--vc-space-4); align-items: flex-start; padding: var(--vc-space-5); background: var(--vc-surface); border: 1px solid var(--vc-border); border-radius: var(--vc-radius); }
+.vet-item h3 { font-size: var(--vc-fs-h3); margin: 0.2rem 0 var(--vc-space-3); }
+.vet-monogram { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: var(--vc-radius); background: var(--vc-teal-900); color: #fff; font-weight: 700; font-size: 1.125rem; letter-spacing: 0.02em; }
+
+/* Working hours ----------------------------------------------------------- */
+.hours-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--vc-space-12); align-items: center; }
+.hours-photo { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--vc-radius-lg); background: var(--vc-teal-100); }
+.hours-panel { max-width: 34rem; }
+.hours-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-3) var(--vc-space-4); margin-bottom: var(--vc-space-3); }
+.hours-head .section-heading { margin: 0; }
+.hours-head .clinic-tag-state { padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--vc-neutral-bg); }
+.hours-head .clinic-tag-state.is-open { background: var(--vc-success-bg); }
+.today-mark { margin-left: var(--vc-space-2); padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--vc-teal-600); color: #fff; font-size: var(--vc-fs-small); font-weight: 600; vertical-align: 0.1em; }
+.hours-table { margin: var(--vc-space-6) 0 0; border-top: 1px solid var(--vc-border); }
+.hours-table > div { display: flex; justify-content: space-between; gap: var(--vc-space-4); padding: 0.7rem var(--vc-space-3); border-bottom: 1px solid var(--vc-border); }
+.hours-table dt { font-weight: 500; }
+.hours-table dd { margin: 0; font-weight: 600; }
+.hours-table .is-today { background: var(--vc-teal-50); border-radius: var(--vc-radius-sm); }
+.hours-table .is-today dt { font-weight: 700; color: var(--vc-teal-700); }
+
+/* Closing call to action -------------------------------------------------- */
+.cta-band { background: var(--vc-teal-900); color: var(--vc-sidebar-text); padding: var(--vc-space-12) 0; }
+.cta-band-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--vc-space-6); }
+.cta-band h2 { color: #fff; font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem); margin-bottom: var(--vc-space-2); }
+.cta-band p { margin: 0; max-width: 52ch; }
+.cta-band .btn-light { --bs-btn-color: var(--vc-teal-900); --bs-btn-hover-color: var(--vc-teal-950); }
+.cta-band .btn-light:focus-visible { box-shadow: 0 0 0 3px #6FD1C3; }
+
+/* Footer ------------------------------------------------------------------ */
+.site-footer { background: var(--vc-teal-950); color: var(--vc-sidebar-muted); padding: var(--vc-space-10) 0 var(--vc-space-6); font-size: var(--vc-fs-table); }
+.site-footer .brand { color: #fff; margin-bottom: var(--vc-space-3); }
+.site-footer p { max-width: 46ch; margin: 0; }
+.site-footer a { color: var(--vc-sidebar-text); text-decoration: none; }
+.site-footer a:hover { color: #fff; text-decoration: underline; }
+.site-footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: var(--vc-space-8); }
+.site-footer-title { color: #fff; font-size: var(--vc-fs-label); font-weight: 700; margin: 0.35rem 0 var(--vc-space-4); }
+.site-footer-links { display: grid; gap: var(--vc-space-3); margin: 0; padding: 0; list-style: none; }
+.site-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--vc-space-2) var(--vc-space-6); margin-top: var(--vc-space-10); padding-top: var(--vc-space-5); border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: var(--vc-fs-label); }
+
+/* Login and register ------------------------------------------------------ */
+.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); min-height: calc(100vh - 66px); }
+.auth-panel { display: flex; align-items: center; justify-content: center; padding: var(--vc-space-12) var(--vc-space-6); }
+.auth-form { width: 100%; max-width: 400px; }
+.auth-form-wide { max-width: 560px; }
+.auth-title { font-size: 1.875rem; letter-spacing: -0.02em; margin-bottom: var(--vc-space-2); }
+.auth-lead { color: var(--vc-text-2); margin-bottom: var(--vc-space-8); }
+.auth-switch { margin: var(--vc-space-6) 0 0; padding-top: var(--vc-space-5); border-top: 1px solid var(--vc-border); color: var(--vc-text-2); }
+.auth-switch a { font-weight: 600; }
+.auth-aside { position: relative; background: var(--vc-teal-100); overflow: hidden; }
+.auth-aside img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.is-public .site-header + main:has(.auth) + .site-footer { display: none; }
+
+/* Simple text pages ------------------------------------------------------- */
+.prose { max-width: 72ch; }
+.prose ul { padding-left: 1.2rem; }
+.prose li { margin-bottom: var(--vc-space-2); }
+
+/* Responsive -------------------------------------------------------------- */
+@media (max-width: 991.98px) {
+  .hero { padding-top: var(--vc-space-8); }
+  .hero-grid, .hours-grid { grid-template-columns: 1fr; gap: var(--vc-space-10); }
+  .hero-media { justify-self: start; max-width: 560px; }
+  .hero-media img { aspect-ratio: 5 / 4; }
+  .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer-about { grid-column: 1 / -1; }
+  .clinic-tag { left: var(--vc-space-4); bottom: var(--vc-space-4); }
+  .hours-photo { display: none; }
+  .service-list { grid-template-columns: 1fr; }
+  .auth { grid-template-columns: 1fr; min-height: 0; }
+  .auth-aside { display: none; }
+  .is-public .site-header + main:has(.auth) + .site-footer { display: block; }
+}
+@media (max-width: 767.98px) {
+  .section { padding: var(--vc-space-12) 0; }
+  .steps { grid-template-columns: 1fr; gap: var(--vc-space-8); }
+  .steps::before { top: 1.5rem; bottom: 1.5rem; left: 1.5rem; right: auto; width: 2px; height: auto; }
+  .steps li { padding-left: 4.5rem; min-height: 3rem; }
+  .steps li::before { position: absolute; left: 0; top: 0; }
+  .steps h3 { margin-top: 0.7rem; }
+  .hero-media { margin-right: var(--vc-space-4); margin-bottom: var(--vc-space-4); }
+  .hero-media::before { inset: var(--vc-space-4) calc(-1 * var(--vc-space-4)) calc(-1 * var(--vc-space-4)) var(--vc-space-4); }
+  .hero-actions .btn { flex: 1 1 100%; }
+  .auth-panel { padding: var(--vc-space-8) var(--vc-space-5) var(--vc-space-12); align-items: flex-start; }
+}
+@media (max-width: 479.98px) {
+  .service-item { flex-direction: column; gap: var(--vc-space-2); }
+  .service-meta { flex-direction: row; align-items: center; justify-content: space-between; }
+  .site-footer-grid { grid-template-columns: 1fr; }
+}

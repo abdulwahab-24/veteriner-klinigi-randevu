@@ -1,0 +1,81 @@
+/* ==========================================================================
+   VetKlinik booking flow (Appointments/Create). Uses tokens.css.
+   The booking is a real sequence, so its steps are numbered:
+   1 pet · 2 service · 3 veterinarian · 4 date and time · 5 review · 6 send.
+   Sections: 1 layout · 2 steps · 3 choice cards · 4 time slots · 5 summary
+   ========================================================================== */
+
+/* 1. Layout ---------------------------------------------------------------- */
+
+.booking { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem); gap: var(--vc-space-6); align-items: start; }
+.booking-main { display: grid; gap: var(--vc-space-6); min-width: 0; }
+@media (max-width: 1199.98px) {
+  .booking { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 2. Steps ----------------------------------------------------------------- */
+
+/* Steps are fieldsets; a legend would cut a real top border, so the divider is an inset shadow. */
+.book-step { min-width: 0; margin: 0; padding: var(--vc-space-5) var(--vc-space-6); border: 0; }
+.book-step + .book-step { box-shadow: inset 0 1px 0 var(--vc-border); }
+.book-step-head { float: none; width: auto; display: flex; align-items: center; gap: var(--vc-space-3); margin: 0 0 var(--vc-space-4); padding: 0; font-size: var(--vc-fs-h3); font-weight: 700; line-height: var(--vc-lh-tight); }
+.book-step-head .step-hint { font-size: var(--vc-fs-label); font-weight: 500; color: var(--vc-text-2); }
+.book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-3); padding: var(--vc-space-4) var(--vc-space-6); border-top: 1px solid var(--vc-border); background: var(--vc-surface-2); border-radius: 0 0 var(--vc-radius) var(--vc-radius); }
+.book-actions .form-text { margin: 0; }
+.date-field { max-width: 16rem; }
+@media (max-width: 575.98px) {
+  .book-step { padding: var(--vc-space-4); }
+  .book-actions { padding: var(--vc-space-4); }
+  .book-actions .btn { width: 100%; }
+  .date-field { max-width: none; }
+}
+
+/* 3. Choice cards: radio buttons shown as selectable tiles ----------------- */
+
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--vc-space-2); }
+.choice-grid.is-wide { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.choice {
+  position: relative; display: flex; align-items: center; gap: var(--vc-space-3); min-width: 0;
+  margin: 0; padding: var(--vc-space-3) var(--vc-space-4);
+  border: 1px solid var(--vc-border); border-radius: var(--vc-radius-sm); background: var(--vc-surface);
+  cursor: pointer; transition: border-color 0.15s var(--vc-ease), background-color 0.15s var(--vc-ease);
+}
+/* The real radio stays in the page (keyboard and screen readers use it) but is not drawn. */
+.choice-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice:hover { border-color: var(--vc-teal-600); }
+.choice:has(.choice-input:checked) { border-color: var(--vc-teal-600); background: var(--vc-teal-50); box-shadow: inset 0 0 0 1px var(--vc-teal-600); }
+.choice:has(.choice-input:focus-visible) { box-shadow: inset 0 0 0 1px var(--vc-teal-600), var(--vc-focus-ring); }
+.choice-body { min-width: 0; flex: 1; }
+.choice-title { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice-meta { display: block; font-size: var(--vc-fs-label); color: var(--vc-text-2); }
+.choice-price { flex-shrink: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vc-teal-700); }
+.choice .pet-mark, .choice .avatar { width: 2.25rem; height: 2.25rem; font-size: 0.875rem; }
+/* Selected mark: an empty ring that fills when the tile is chosen. */
+.choice-mark { flex-shrink: 0; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 1.5px solid var(--vc-border-strong); background: var(--vc-surface); }
+.choice:has(.choice-input:checked) .choice-mark { border: 5px solid var(--vc-teal-600); }
+
+/* 4. Time slots per veterinarian ------------------------------------------- */
+
+.slot-vet { min-width: 0; margin: 0; padding: 0; border: 0; }
+.slot-vet + .slot-vet { margin-top: var(--vc-space-5); padding-top: var(--vc-space-5); box-shadow: inset 0 1px 0 var(--vc-border); }
+.slot-vet-head { display: flex; align-items: center; gap: var(--vc-space-3); margin-bottom: var(--vc-space-3); }
+.slot-vet-head h3 { font-size: var(--vc-fs-body); font-weight: 700; margin: 0; }
+.slot-vet-head p { font-size: var(--vc-fs-label); color: var(--vc-text-2); margin: 0; }
+.slot-count { margin-left: auto; font-size: var(--vc-fs-label); color: var(--vc-text-2); white-space: nowrap; }
+
+/* 5. Review and send (sticky on wide screens) ------------------------------ */
+
+@media (min-width: 1200px) {
+  .booking-summary { position: sticky; top: calc(var(--vc-topbar-height) + var(--vc-space-6)); }
+}
+.summary-list { margin: 0; }
+.summary-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--vc-space-4); padding: var(--vc-space-2) 0; border-top: 1px solid var(--vc-border); }
+.summary-list > div:first-child { border-top: 0; padding-top: 0; }
+.summary-list dt { font-size: var(--vc-fs-label); font-weight: 600; color: var(--vc-text-2); flex-shrink: 0; }
+.summary-list dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.summary-list dd.is-missing { color: var(--vc-text-2); font-weight: 500; }
+.summary-list .summary-total { padding-top: var(--vc-space-3); }
+.summary-list .summary-total dd { font-size: 1.125rem; color: var(--vc-teal-700); font-variant-numeric: tabular-nums; }
+.summary-stale { display: none; }
+.booking-summary.is-stale .summary-stale { display: flex; }
+.booking-summary .btn-lg { width: 100%; }

@@ -3,7 +3,9 @@
    the controllers check the same roles again on the server. *@
 @{
     var controller = ViewContext.RouteData.Values["controller"] as string;
-    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    bool Is(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase);
+    string Active(string name) => Is(name) ? "active" : "";
+    string? Current(string name) => Is(name) ? "page" : null;
 
     var isAdmin = User.IsInRole(AppRoles.Admin);
     var isVet = User.IsInRole(AppRoles.Veterinarian);
@@ -11,34 +13,34 @@
 }
 <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-label="Ana menü">
     <div class="offcanvas-header d-lg-none">
-        <span class="text-white fw-bold">VetKlinik</span>
+        <span class="brand text-white"><span class="brand-mark" aria-hidden="true"><i aria-hidden="true" class="bi bi-heart-pulse-fill"></i></span>VetKlinik</span>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Kapat"></button>
     </div>
     <div class="offcanvas-body">
-        <a class="sidebar-brand d-none d-lg-flex" asp-controller="Dashboard" asp-action="Index">
-            <span class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></span> VetKlinik
+        <a class="brand sidebar-brand d-none d-lg-flex" asp-controller="Dashboard" asp-action="Index">
+            <span class="brand-mark" aria-hidden="true"><i aria-hidden="true" class="bi bi-heart-pulse-fill"></i></span>VetKlinik
         </a>
 
         <ul class="sidebar-nav">
-            <li><a class="nav-link @Active("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2"></i> Panel</a></li>
+            <li><a class="nav-link @Active("Dashboard")" aria-current="@Current("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i aria-hidden="true" class="bi bi-grid-1x2"></i> Panel</a></li>
         </ul>
 
         @if (isAdmin)
         {
             <div class="sidebar-section">Klinik Yönetimi</div>
             <ul class="sidebar-nav">
-                <li><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-check"></i> Randevular</a></li>
-                <li><a class="nav-link @Active("Owners")" asp-controller="Owners" asp-action="Index"><i class="bi bi-people"></i> Hayvan Sahipleri</a></li>
-                <li><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Evcil Hayvanlar</a></li>
-                <li><a class="nav-link @Active("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i class="bi bi-shield-plus"></i> Aşı Kayıtları</a></li>
-                <li><a class="nav-link @Active("Examinations")" asp-controller="Examinations" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i> Muayene Kayıtları</a></li>
+                <li><a class="nav-link @Active("Appointments")" aria-current="@Current("Appointments")" asp-controller="Appointments" asp-action="Index"><i aria-hidden="true" class="bi bi-calendar-check"></i> Randevular</a></li>
+                <li><a class="nav-link @Active("Owners")" aria-current="@Current("Owners")" asp-controller="Owners" asp-action="Index"><i aria-hidden="true" class="bi bi-people"></i> Hayvan Sahipleri</a></li>
+                <li><a class="nav-link @Active("Pets")" aria-current="@Current("Pets")" asp-controller="Pets" asp-action="Index"><i aria-hidden="true" class="bi bi-heart"></i> Evcil Hayvanlar</a></li>
+                <li><a class="nav-link @Active("Vaccinations")" aria-current="@Current("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i aria-hidden="true" class="bi bi-shield-plus"></i> Aşı Kayıtları</a></li>
+                <li><a class="nav-link @Active("Examinations")" aria-current="@Current("Examinations")" asp-controller="Examinations" asp-action="Index"><i aria-hidden="true" class="bi bi-clipboard2-pulse"></i> Muayene Kayıtları</a></li>
             </ul>
             <div class="sidebar-section">Tanımlamalar</div>
             <ul class="sidebar-nav">
-                <li><a class="nav-link @Active("Veterinarians")" asp-controller="Veterinarians" asp-action="Index"><i class="bi bi-person-badge"></i> Veteriner Hekimler</a></li>
-                <li><a class="nav-link @Active("Services")" asp-controller="Services" asp-action="Index"><i class="bi bi-bandaid"></i> Hizmetler</a></li>
-                <li><a class="nav-link @Active("Specialties")" asp-controller="Specialties" asp-action="Index"><i class="bi bi-award"></i> Uzmanlık Alanları</a></li>
-                <li><a class="nav-link @Active("WorkingHours")" asp-controller="WorkingHours" asp-action="Index"><i class="bi bi-clock"></i> Çalışma Saatleri</a></li>
+                <li><a class="nav-link @Active("Veterinarians")" aria-current="@Current("Veterinarians")" asp-controller="Veterinarians" asp-action="Index"><i aria-hidden="true" class="bi bi-person-badge"></i> Veteriner Hekimler</a></li>
+                <li><a class="nav-link @Active("Services")" aria-current="@Current("Services")" asp-controller="Services" asp-action="Index"><i aria-hidden="true" class="bi bi-bandaid"></i> Hizmetler</a></li>
+                <li><a class="nav-link @Active("Specialties")" aria-current="@Current("Specialties")" asp-controller="Specialties" asp-action="Index"><i aria-hidden="true" class="bi bi-award"></i> Uzmanlık Alanları</a></li>
+                <li><a class="nav-link @Active("WorkingHours")" aria-current="@Current("WorkingHours")" asp-controller="WorkingHours" asp-action="Index"><i aria-hidden="true" class="bi bi-clock"></i> Çalışma Saatleri</a></li>
             </ul>
         }
 
@@ -46,10 +48,10 @@
         {
             <div class="sidebar-section">Hekim</div>
             <ul class="sidebar-nav">
-                <li><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-check"></i> Randevularım</a></li>
-                <li><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Hastalarım</a></li>
-                <li><a class="nav-link @Active("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i class="bi bi-shield-plus"></i> Aşı Kayıtları</a></li>
-                <li><a class="nav-link @Active("Examinations")" asp-controller="Examinations" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i> Muayene Kayıtları</a></li>
+                <li><a class="nav-link @Active("Appointments")" aria-current="@Current("Appointments")" asp-controller="Appointments" asp-action="Index"><i aria-hidden="true" class="bi bi-calendar-check"></i> Randevularım</a></li>
+                <li><a class="nav-link @Active("Pets")" aria-current="@Current("Pets")" asp-controller="Pets" asp-action="Index"><i aria-hidden="true" class="bi bi-heart"></i> Hastalarım</a></li>
+                <li><a class="nav-link @Active("Vaccinations")" aria-current="@Current("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i aria-hidden="true" class="bi bi-shield-plus"></i> Aşı Kayıtları</a></li>
+                <li><a class="nav-link @Active("Examinations")" aria-current="@Current("Examinations")" asp-controller="Examinations" asp-action="Index"><i aria-hidden="true" class="bi bi-clipboard2-pulse"></i> Muayene Kayıtları</a></li>
             </ul>
         }
 
@@ -57,23 +59,23 @@
         {
             <div class="sidebar-section">Hesabım</div>
             <ul class="sidebar-nav">
-                <li><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Evcil Hayvanlarım</a></li>
-                <li><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-check"></i> Randevularım</a></li>
-                <li><a class="nav-link @Active("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i class="bi bi-shield-plus"></i> Aşı Takvimi</a></li>
+                <li><a class="nav-link @Active("Pets")" aria-current="@Current("Pets")" asp-controller="Pets" asp-action="Index"><i aria-hidden="true" class="bi bi-heart"></i> Evcil Hayvanlarım</a></li>
+                <li><a class="nav-link @Active("Appointments")" aria-current="@Current("Appointments")" asp-controller="Appointments" asp-action="Index"><i aria-hidden="true" class="bi bi-calendar-check"></i> Randevularım</a></li>
+                <li><a class="nav-link @Active("Vaccinations")" aria-current="@Current("Vaccinations")" asp-controller="Vaccinations" asp-action="Index"><i aria-hidden="true" class="bi bi-shield-plus"></i> Aşı Takvimi</a></li>
             </ul>
         }
 
         <div class="sidebar-section">Entegrasyon</div>
         <ul class="sidebar-nav">
-            <li><a class="nav-link @Active("AccessTokens")" asp-controller="AccessTokens" asp-action="Index"><i class="bi bi-key"></i> API / MCP Erişimi</a></li>
+            <li><a class="nav-link @Active("AccessTokens")" aria-current="@Current("AccessTokens")" asp-controller="AccessTokens" asp-action="Index"><i aria-hidden="true" class="bi bi-key"></i> API / MCP Erişimi</a></li>
         </ul>
 
         <div class="sidebar-user">
             <div class="d-flex align-items-center gap-2">
-                <span class="avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant())</span>
-                <div class="text-truncate">
-                    <div class="text-white text-truncate">@User.Identity?.Name</div>
-                    <div class="small">@(isAdmin ? "Yönetici" : isVet ? "Veteriner Hekim" : "Üye")</div>
+                <span class="avatar" aria-hidden="true">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant())</span>
+                <div class="min-w-0">
+                    <div class="sidebar-user-name">@User.Identity?.Name</div>
+                    <div class="sidebar-user-role">@(isAdmin ? "Yönetici" : isVet ? "Veteriner Hekim" : "Üye")</div>
                 </div>
             </div>
         </div>
