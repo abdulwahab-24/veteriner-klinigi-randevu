@@ -1,0 +1,19 @@
+@model DeleteConfirmViewModel
+@{
+    ViewData["Title"] = "Randevuyu Sil";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Randevular</a></li>
+                <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">#@Model.Id</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sil</li>
+            </ol>
+        </nav>
+        <h1>Randevuyu Sil</h1>
+    </div>
+</div>
+
+<partial name="_DeleteConfirm" model="Model" />

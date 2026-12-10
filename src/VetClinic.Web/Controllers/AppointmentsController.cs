@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Web.Data;
+using VetClinic.Web.Infrastructure;
 using VetClinic.Web.Models.Dtos;
 using VetClinic.Web.Models.Entities;
 using VetClinic.Web.Models.ViewModels;
@@ -198,6 +199,41 @@ public class AppointmentsController(
             TempData["Error"] = error;
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // ----- Delete (Admin only) -----
+
+    [HttpGet]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var appointment = await db.Appointments
+            .Where(a => a.Id == id)
+            .Select(a => new { a.Id, PetName = a.Pet.Name, a.ServiceNameSnapshot, a.StartDateTime })
+            .FirstOrDefaultAsync();
+        if (appointment == null)
+            return NotFound();
+
+        var name = $"{appointment.PetName} - {appointment.ServiceNameSnapshot} - {Display.DateAndTime(appointment.StartDateTime)}";
+        return View(new DeleteConfirmViewModel(appointment.Id, name, await appointmentService.GetDeleteBlockedReasonAsync(id)));
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        switch (await appointmentService.DeleteAsync(id))
+        {
+            case AppointmentDeleteResult.NotFound:
+                return NotFound();
+            case AppointmentDeleteResult.HasExamination:
+                TempData["Error"] = AppointmentService.DeleteBlockedByExamination;
+                return RedirectToAction(nameof(Details), new { id });
+            default:
+                TempData["Success"] = "Randevu silindi.";
+                return RedirectToAction(nameof(Index));
+        }
     }
 
     // ----- Helpers -----

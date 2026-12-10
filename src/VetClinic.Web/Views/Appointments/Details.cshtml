@@ -18,6 +18,12 @@
         </h1>
         <p class="page-subtitle"><i class="bi bi-clock me-1"></i>@Display.DateAndTime(Model.StartDateTime) - @Model.EndDateTime.ToString("HH:mm") (@Model.DurationMinutes dk)</p>
     </div>
+    @if (User.IsInRole(AppRoles.Admin))
+    {
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id"><i class="bi bi-trash" aria-hidden="true"></i> Sil</a>
+        </div>
+    }
 </div>
 
 <div class="row g-3">

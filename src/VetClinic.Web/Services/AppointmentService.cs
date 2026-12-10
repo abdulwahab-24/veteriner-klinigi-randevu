@@ -309,6 +309,48 @@ public class AppointmentService(VetClinicDbContext db)
         return null;
     }
 
+    // ----- Delete (Admin only; the role is checked by the controller) -----
+
+    public const string DeleteBlockedByExamination =
+        "Bu randevuya bağlı bir muayene kaydı var. Tıbbi geçmişin eksiksiz kalması için randevu silinemez.";
+
+    /// <summary>Why the appointment cannot be deleted, or null when it can.</summary>
+    public async Task<string?> GetDeleteBlockedReasonAsync(int appointmentId) =>
+        await db.ExaminationRecords.AnyAsync(e => e.AppointmentId == appointmentId)
+            ? DeleteBlockedByExamination
+            : null;
+
+    /// <summary>
+    /// Deletes an appointment permanently. An appointment with an examination record is kept, so the
+    /// medical history stays complete. Nothing else references an appointment.
+    /// </summary>
+    public async Task<AppointmentDeleteResult> DeleteAsync(int appointmentId)
+    {
+        var appointment = await db.Appointments.FindAsync(appointmentId);
+        if (appointment == null)
+            return AppointmentDeleteResult.NotFound;
+        if (await GetDeleteBlockedReasonAsync(appointmentId) != null)
+            return AppointmentDeleteResult.HasExamination;
+
+        db.Appointments.Remove(appointment);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Something changed between the check and the delete: an examination was added (the Restrict
+            // foreign key stops the delete) or another admin deleted the appointment first.
+            db.ChangeTracker.Clear();
+            if (await db.ExaminationRecords.AnyAsync(e => e.AppointmentId == appointmentId))
+                return AppointmentDeleteResult.HasExamination;
+            if (!await db.Appointments.AnyAsync(a => a.Id == appointmentId))
+                return AppointmentDeleteResult.NotFound;
+            throw;
+        }
+        return AppointmentDeleteResult.Deleted;
+    }
+
     private record Interval(DateTime Start, DateTime End);
 
     private class DaySchedule
@@ -324,4 +366,11 @@ public record AppointmentPermissions(
     bool CanApprove, bool CanReject, bool CanCancel, bool CanComplete, bool CanMarkNoShow, bool CanAddExamination)
 {
     public bool Any => CanApprove || CanReject || CanCancel || CanComplete || CanMarkNoShow || CanAddExamination;
+}
+
+public enum AppointmentDeleteResult
+{
+    Deleted,
+    NotFound,
+    HasExamination
 }
