@@ -41,6 +41,35 @@ public class AppointmentCreateViewModel
 
 public record ServiceOptionViewModel(int Id, string Name, int DurationMinutes, decimal Price);
 
+/// <summary>
+/// Reschedule page. Step 1 (GET): a new date (and optionally another veterinarian) is chosen and the
+/// free slots are listed. Step 2 (POST): one slot is chosen ("vetId|yyyy-MM-ddTHH:mm") and saved.
+/// Pet and service stay as booked; they are only shown.
+/// </summary>
+public class AppointmentEditViewModel
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Tarih seçiniz.")]
+    [Display(Name = "Yeni tarih")]
+    public DateOnly? Date { get; set; }
+
+    [Display(Name = "Hekim (isteğe bağlı)")]
+    public int? VeterinarianId { get; set; }
+
+    [Required(ErrorMessage = "Lütfen bir saat seçiniz.")]
+    public string? Slot { get; set; }
+
+    // Filled by the controller for display.
+    public string PetName { get; set; } = string.Empty;
+    public string ServiceName { get; set; } = string.Empty;
+    public int DurationMinutes { get; set; }
+    public string CurrentVeterinarianName { get; set; } = string.Empty;
+    public DateTime CurrentStart { get; set; }
+    public bool CanChooseVeterinarian { get; set; }
+    public List<AvailableVeterinarianDto> AvailableVeterinarians { get; set; } = [];
+}
+
 public class AppointmentDetailsViewModel
 {
     public int Id { get; set; }

@@ -40,14 +40,19 @@ public class AppointmentService(VetClinicDbContext db)
         return db.Appointments.Where(a => false);
     }
 
-    /// <summary>Free slots of one veterinarian for one service on one day.</summary>
-    public async Task<List<TimeSlotDto>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int? petId = null)
+    /// <summary>
+    /// Free slots of one veterinarian for one service on one day. When an appointment is being
+    /// rescheduled, <paramref name="excludeAppointmentId"/> leaves its own current time out of the
+    /// overlap check, so it can also be moved by a few minutes.
+    /// </summary>
+    public async Task<List<TimeSlotDto>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int? petId = null,
+                                                                int? excludeAppointmentId = null)
     {
         var service = await db.ClinicServices.FirstOrDefaultAsync(s => s.Id == serviceId && s.IsActive);
         if (service == null || !await OffersServiceAsync(veterinarianId, serviceId) || !IsBookableDate(date))
             return [];
 
-        var day = await LoadDayAsync(veterinarianId, date, petId);
+        var day = await LoadDayAsync(veterinarianId, date, petId, excludeAppointmentId);
         var slots = new List<TimeSlotDto>();
         foreach (var window in day.Windows)
         {
@@ -64,7 +69,8 @@ public class AppointmentService(VetClinicDbContext db)
     }
 
     /// <summary>Active veterinarians who offer the service, each with the free slots on that day.</summary>
-    public async Task<List<AvailableVeterinarianDto>> GetAvailableVeterinariansAsync(int serviceId, DateOnly date, int? petId = null)
+    public async Task<List<AvailableVeterinarianDto>> GetAvailableVeterinariansAsync(int serviceId, DateOnly date, int? petId = null,
+                                                                                    int? excludeAppointmentId = null)
     {
         var vets = await db.Veterinarians
             .Where(v => v.IsActive && v.Services.Any(s => s.ServiceId == serviceId && s.IsActive))
@@ -80,7 +86,7 @@ public class AppointmentService(VetClinicDbContext db)
         var result = new List<AvailableVeterinarianDto>();
         foreach (var vet in vets)
         {
-            var slots = await GetAvailableSlotsAsync(vet.Id, serviceId, date, petId);
+            var slots = await GetAvailableSlotsAsync(vet.Id, serviceId, date, petId, excludeAppointmentId);
             if (slots.Count > 0)
                 result.Add(new AvailableVeterinarianDto(vet.Id, vet.Name, vet.Specialties, slots));
         }
@@ -181,6 +187,8 @@ public class AppointmentService(VetClinicDbContext db)
             CanReject: isStaff && status == AppointmentStatus.Pending,
             CanCancel: (isStaff || isOwner) && upcoming
                        && (status == AppointmentStatus.Pending || status == AppointmentStatus.Approved),
+            CanReschedule: (isStaff || isOwner) && upcoming
+                       && (status == AppointmentStatus.Pending || status == AppointmentStatus.Approved),
             CanComplete: isStaff && status == AppointmentStatus.Approved && !upcoming,
             CanMarkNoShow: isStaff && status == AppointmentStatus.Approved && !upcoming,
             CanAddExamination: isStaff && !user.IsAdmin
@@ -229,6 +237,71 @@ public class AppointmentService(VetClinicDbContext db)
         return null;
     }
 
+    // ----- Reschedule (edit) -----
+
+    /// <summary>
+    /// Moves a Pending or Approved future appointment to a new time, optionally to another veterinarian
+    /// who offers the same service. Every booking rule is checked again, with the same locks as
+    /// BookAsync, so a moved appointment can never overlap another one of the veterinarian or the pet.
+    /// The appointment's own current time is not counted as busy. The service, its duration and price
+    /// stay as booked. A moved appointment needs approval again, so its status goes back to Pending.
+    /// A veterinarian may only move his/her own appointments within his/her own schedule.
+    /// Returns null on success, otherwise a Turkish error message.
+    /// </summary>
+    public async Task<string?> RescheduleAsync(CurrentUser user, int appointmentId, int veterinarianId, DateTime newStart)
+    {
+        var appointment = await db.Appointments.Include(a => a.Pet).FirstOrDefaultAsync(a => a.Id == appointmentId);
+        if (appointment == null)
+            return "Randevu bulunamadı.";
+        if (!GetPermissions(user, appointment, appointment.Pet.OwnerId).CanReschedule)
+            return "Bu randevu değiştirilemez.";
+        if (!user.IsAdmin && user.IsVeterinarian && veterinarianId != appointment.VeterinarianId)
+            return "Randevuyu yalnızca kendi takviminizde değiştirebilirsiniz.";
+
+        if (!await db.ClinicServices.AnyAsync(s => s.Id == appointment.ServiceId && s.IsActive))
+            return "Bu hizmet şu anda verilmiyor; randevu değiştirilemez.";
+        if (!await OffersServiceAsync(veterinarianId, appointment.ServiceId))
+            return "Seçilen hekim bu hizmeti vermiyor.";
+
+        var start = new DateTime(newStart.Year, newStart.Month, newStart.Day, newStart.Hour, newStart.Minute, 0, DateTimeKind.Unspecified);
+        var end = start.AddMinutes(appointment.ServiceDurationMinutesSnapshot);
+        if (start.Minute % SlotStepMinutes != 0)
+            return $"Randevu saati {SlotStepMinutes} dakikalık aralıklarla seçilmelidir.";
+        if (!IsBookableDate(DateOnly.FromDateTime(start)))
+            return $"Randevu bugünden itibaren en fazla {MaxDaysAhead} gün sonrası için alınabilir.";
+        if (start == appointment.StartDateTime && veterinarianId == appointment.VeterinarianId)
+            return "Yeni saat mevcut randevu saati ile aynı.";
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await LockAsync($"vet-{veterinarianId}");
+        await LockAsync($"pet-{appointment.PetId}");
+
+        // Checked again after the locks, without the appointment's own current time.
+        var day = await LoadDayAsync(veterinarianId, DateOnly.FromDateTime(start), appointment.PetId, appointment.Id);
+        var error = CheckSlot(day, start, end);
+        if (error != null)
+            return error;
+
+        appointment.VeterinarianId = veterinarianId;
+        appointment.StartDateTime = start;
+        appointment.EndDateTime = end;
+        appointment.Status = AppointmentStatus.Pending;
+        appointment.StatusReason = "Randevu yeniden planlandı.";
+        appointment.StatusChangedAt = DateTime.Now;
+        appointment.StatusChangedByUserId = user.UserId;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return "Randevu bu sırada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.";
+        }
+        await transaction.CommitAsync();
+        return null;
+    }
+
     // ----- Helpers -----
 
     private static bool IsBookableDate(DateOnly date)
@@ -242,7 +315,7 @@ public class AppointmentService(VetClinicDbContext db)
                                                     && x.Veterinarian.IsActive);
 
     /// <summary>Everything needed to judge slots on one day, loaded with a few small queries.</summary>
-    private async Task<DaySchedule> LoadDayAsync(int veterinarianId, DateOnly date, int? petId)
+    private async Task<DaySchedule> LoadDayAsync(int veterinarianId, DateOnly date, int? petId, int? excludeAppointmentId = null)
     {
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
         var dayEnd = dayStart.AddDays(1);
@@ -272,7 +345,8 @@ public class AppointmentService(VetClinicDbContext db)
 
         schedule.VeterinarianBusy = await db.Appointments
             .Where(a => a.VeterinarianId == veterinarianId && BlockingStatuses.Contains(a.Status)
-                        && a.StartDateTime < dayEnd && a.EndDateTime > dayStart)
+                        && a.StartDateTime < dayEnd && a.EndDateTime > dayStart
+                        && a.Id != excludeAppointmentId)
             .Select(a => new Interval(a.StartDateTime, a.EndDateTime))
             .ToListAsync();
 
@@ -280,7 +354,8 @@ public class AppointmentService(VetClinicDbContext db)
         {
             schedule.PetBusy = await db.Appointments
                 .Where(a => a.PetId == petId && BlockingStatuses.Contains(a.Status)
-                            && a.StartDateTime < dayEnd && a.EndDateTime > dayStart)
+                            && a.StartDateTime < dayEnd && a.EndDateTime > dayStart
+                            && a.Id != excludeAppointmentId)
                 .Select(a => new Interval(a.StartDateTime, a.EndDateTime))
                 .ToListAsync();
         }
@@ -363,9 +438,10 @@ public class AppointmentService(VetClinicDbContext db)
 }
 
 public record AppointmentPermissions(
-    bool CanApprove, bool CanReject, bool CanCancel, bool CanComplete, bool CanMarkNoShow, bool CanAddExamination)
+    bool CanApprove, bool CanReject, bool CanCancel, bool CanComplete, bool CanMarkNoShow, bool CanAddExamination,
+    bool CanReschedule = false)
 {
-    public bool Any => CanApprove || CanReject || CanCancel || CanComplete || CanMarkNoShow || CanAddExamination;
+    public bool Any => CanApprove || CanReject || CanCancel || CanComplete || CanMarkNoShow || CanAddExamination || CanReschedule;
 }
 
 public enum AppointmentDeleteResult

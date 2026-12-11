@@ -81,6 +81,10 @@
                             <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Onayla</button>
                         </form>
                     }
+                    @if (can.CanReschedule)
+                    {
+                        <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-calendar2-week"></i> Randevuyu Değiştir</a>
+                    }
                     @if (can.CanAddExamination)
                     {
                         <a class="btn btn-primary" asp-controller="Examinations" asp-action="Create" asp-route-appointmentId="@Model.Id"><i class="bi bi-clipboard2-plus"></i> Muayene Kaydı Yaz</a>

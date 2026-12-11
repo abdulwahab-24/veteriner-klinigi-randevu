@@ -13,7 +13,7 @@ using VetClinic.Web.Services;
 namespace VetClinic.Web.Controllers;
 
 /// <summary>
-/// Appointment list, booking and the approval workflow.
+/// Appointment list, booking, rescheduling and the approval workflow.
 /// Members book for their own pets, the Admin may book for any pet; veterinarians approve or reject
 /// their own appointments. Rules live in AppointmentService.
 /// </summary>
@@ -201,6 +201,73 @@ public class AppointmentsController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    // ----- Reschedule (edit) -----
+
+    /// <summary>
+    /// Step 1: choose a new date (and, for the Admin or the member, optionally another veterinarian);
+    /// the free slots are listed. Pet and service stay as booked. Another user's appointment gives 404.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id, DateOnly? date, int? veterinarianId)
+    {
+        var user = await currentUserService.GetAsync(User);
+        var appointment = await FindVisibleAppointmentAsync(user, id);
+        if (appointment == null)
+            return NotFound();
+        if (!AppointmentService.GetPermissions(user, appointment, appointment.Pet.OwnerId).CanReschedule)
+        {
+            TempData["Error"] = "Bu randevu değiştirilemez.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var model = new AppointmentEditViewModel
+        {
+            Id = id,
+            Date = date ?? DateOnly.FromDateTime(appointment.StartDateTime),
+            VeterinarianId = veterinarianId
+        };
+        await FillEditAsync(user, appointment, model);
+        return View(model);
+    }
+
+    /// <summary>Step 2: saves the chosen slot. All rules are checked again in AppointmentService.</summary>
+    [HttpPost, ActionName("Edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reschedule(int id, AppointmentEditViewModel model)
+    {
+        var user = await currentUserService.GetAsync(User);
+        var appointment = await FindVisibleAppointmentAsync(user, id);
+        if (appointment == null)
+            return NotFound();
+
+        if (ModelState.IsValid)
+        {
+            if (!TryParseSlot(model.Slot, out var veterinarianId, out var start))
+            {
+                ModelState.AddModelError(nameof(model.Slot), "Geçersiz saat seçimi.");
+            }
+            else
+            {
+                var error = await appointmentService.RescheduleAsync(user, id, veterinarianId, start);
+                if (error == null)
+                {
+                    TempData["Success"] = "Randevu yeni saate taşındı. Hekim onayladığında durum \"Onaylandı\" olarak görünecek.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+                ModelState.AddModelError(string.Empty, error);
+            }
+        }
+
+        // Show the refreshed free slots again (read fresh, the appointment may have changed meanwhile).
+        appointment = await FindVisibleAppointmentAsync(user, id);
+        if (appointment == null)
+            return NotFound();
+        model.Id = id;
+        model.Slot = null;
+        await FillEditAsync(user, appointment, model);
+        return View(nameof(Edit), model);
+    }
+
     // ----- Delete (Admin only) -----
 
     [HttpGet]
@@ -254,6 +321,50 @@ public class AppointmentsController(
         if (model.VeterinarianId != null)
             vets = vets.Where(v => v.VeterinarianId == model.VeterinarianId).ToList();
         model.AvailableVeterinarians = vets;
+    }
+
+    /// <summary>The appointment if this user may see it (read without tracking), otherwise null.</summary>
+    private Task<Appointment?> FindVisibleAppointmentAsync(CurrentUser user, int id) =>
+        appointmentService.VisibleAppointments(user)
+            .AsNoTracking()
+            .Include(a => a.Pet)
+            .Include(a => a.Veterinarian)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+    private async Task FillEditAsync(CurrentUser user, Appointment appointment, AppointmentEditViewModel model)
+    {
+        model.PetName = appointment.Pet.Name;
+        model.ServiceName = appointment.ServiceNameSnapshot;
+        model.DurationMinutes = appointment.ServiceDurationMinutesSnapshot;
+        model.CurrentVeterinarianName = appointment.Veterinarian.FirstName + " " + appointment.Veterinarian.LastName;
+        model.CurrentStart = appointment.StartDateTime;
+
+        // A veterinarian moves the appointment only within his/her own schedule.
+        model.CanChooseVeterinarian = user.IsAdmin || !user.IsVeterinarian;
+        if (!model.CanChooseVeterinarian)
+            model.VeterinarianId = appointment.VeterinarianId;
+
+        if (model.Date != null)
+        {
+            var vets = await appointmentService.GetAvailableVeterinariansAsync(
+                appointment.ServiceId, model.Date.Value, appointment.PetId, appointment.Id);
+            if (model.VeterinarianId != null)
+                vets = vets.Where(v => v.VeterinarianId == model.VeterinarianId).ToList();
+            // The current time with the current veterinarian is not a change, so it is not offered.
+            model.AvailableVeterinarians = vets
+                .Select(v => v.VeterinarianId == appointment.VeterinarianId
+                    ? v with { Slots = v.Slots.Where(s => s.Start != appointment.StartDateTime).ToList() }
+                    : v)
+                .Where(v => v.Slots.Count > 0)
+                .ToList();
+        }
+
+        var options = await db.Veterinarians
+            .Where(v => v.IsActive && v.Services.Any(s => s.ServiceId == appointment.ServiceId && s.IsActive))
+            .OrderBy(v => v.FirstName)
+            .Select(v => new { v.Id, Name = v.FirstName + " " + v.LastName })
+            .ToListAsync();
+        ViewData["Veterinarians"] = new SelectList(options, "Id", "Name", model.VeterinarianId);
     }
 
     private static bool TryParseSlot(string? slot, out int veterinarianId, out DateTime start)
