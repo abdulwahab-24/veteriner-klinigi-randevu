@@ -29,13 +29,13 @@
                 <div class="btn-group w-100" role="group" aria-label="Dönem">
                     @foreach (var (value, text) in periods)
                     {
-                        <input type="radio" class="btn-check" name="period" id="p-@value" value="@value" checked="@(period == value)" onchange="this.form.submit()" />
+                        <input type="radio" class="btn-check" name="period" id="p-@value" value="@value" checked="@(period == value)" data-auto-submit />
                         <label class="btn btn-outline-primary" for="p-@value">@text</label>
                     }
                 </div>
             </div>
             <div class="col-md-4">
-                <select name="status" class="form-select" aria-label="Durum" onchange="this.form.submit()">
+                <select name="status" class="form-select" aria-label="Durum" data-auto-submit>
                     <option value="">Tüm durumlar</option>
                     @foreach (var s in Enum.GetValues<AppointmentStatus>())
                     {

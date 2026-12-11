@@ -20,7 +20,7 @@
         <p class="mb-2">Bu anahtarı şimdi kopyalayın; <strong>bir daha gösterilmeyecek</strong>.</p>
         <div class="input-group">
             <input id="newToken" class="form-control font-monospace" value="@newToken" readonly aria-label="Erişim anahtarı" />
-            <button class="btn btn-outline-success" type="button" onclick="navigator.clipboard.writeText(document.getElementById('newToken').value); this.innerText='Kopyalandı';">Kopyala</button>
+            <button class="btn btn-outline-success" type="button" data-copy-target="newToken">Kopyala</button>
         </div>
     </div>
 }
@@ -87,7 +87,7 @@
                                         @if (t.RevokedAt == null)
                                         {
                                             <form asp-action="Revoke" asp-route-id="@t.Id" method="post" class="m-0">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Anahtar iptal edilsin mi?')">İptal Et</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Anahtar iptal edilsin mi?" data-confirm-ok="İptal Et">İptal Et</button>
                                             </form>
                                         }
                                     </td>

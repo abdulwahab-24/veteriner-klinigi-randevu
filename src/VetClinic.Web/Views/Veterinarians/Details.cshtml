@@ -61,7 +61,7 @@
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <span><span class="fw-semibold" style="display:inline-block;width:7rem">@Display.DayName(a.DayOfWeek)</span>@Display.Time(a.StartTime) - @Display.Time(a.EndTime)</span>
                             <form asp-action="DeleteAvailability" asp-route-id="@Model.Id" asp-route-availabilityId="@a.Id" method="post" class="m-0">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" onclick="return confirm('Bu çalışma aralığı silinsin mi?')"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" data-confirm="Bu çalışma aralığı silinsin mi?" data-confirm-ok="Sil"><i class="bi bi-trash"></i></button>
                             </form>
                         </li>
                     }
@@ -109,7 +109,7 @@
                                 @if (!string.IsNullOrEmpty(t.Reason)) { <span class="small text-secondary d-block">@t.Reason</span> }
                             </span>
                             <form asp-action="DeleteTimeOff" asp-route-id="@Model.Id" asp-route-timeOffId="@t.Id" method="post" class="m-0">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" onclick="return confirm('Bu izin silinsin mi?')"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" data-confirm="Bu izin silinsin mi?" data-confirm-ok="Sil"><i class="bi bi-trash"></i></button>
                             </form>
                         </li>
                     }
