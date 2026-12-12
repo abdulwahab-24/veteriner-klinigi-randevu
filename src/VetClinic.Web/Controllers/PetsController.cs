@@ -19,7 +19,8 @@ public class PetsController(
     VetClinicDbContext db,
     CurrentUserService currentUserService,
     PetService petService,
-    VaccinationService vaccinationService) : Controller
+    VaccinationService vaccinationService,
+    PetPhotoStore photoStore) : Controller
 {
     public async Task<IActionResult> Index(string? search, Species? species)
     {
@@ -59,6 +60,7 @@ public class PetsController(
             Pet = pet,
             CanEdit = PetService.CanEdit(user, pet),
             CanAddMedicalRecords = user.IsAdmin || user.IsVeterinarian,
+            HasPhoto = photoStore.Exists(id),
             Vaccinations = (await vaccinationService.GetScheduleAsync(user, id))!,
             Examinations = await db.ExaminationRecords
                 .Where(e => e.PetId == id)
@@ -101,6 +103,7 @@ public class PetsController(
         // Members always add pets to their own profile; a posted OwnerId is ignored.
         var ownerId = user.IsAdmin ? model.OwnerId : user.OwnerId;
         await ValidateOwnerAndMicrochipAsync(model, ownerId, petId: 0);
+        var photo = await ReadPhotoAsync(model);
 
         if (!ModelState.IsValid)
         {
@@ -112,6 +115,8 @@ public class PetsController(
         CopyFormToPet(model, pet);
         db.Pets.Add(pet);
         await db.SaveChangesAsync();
+        if (photo != null)
+            await photoStore.SaveAsync(pet.Id, photo);
 
         TempData["Success"] = $"{pet.Name} kaydedildi.";
         return RedirectToAction(nameof(Details), new { id = pet.Id });
@@ -140,7 +145,8 @@ public class PetsController(
             WeightKg = pet.WeightKg,
             MicrochipNo = pet.MicrochipNo,
             Notes = pet.Notes,
-            IsActive = pet.IsActive
+            IsActive = pet.IsActive,
+            HasPhoto = photoStore.Exists(pet.Id)
         });
     }
 
@@ -158,10 +164,12 @@ public class PetsController(
         // Only the Admin may move a pet to another owner.
         var ownerId = user.IsAdmin ? model.OwnerId : pet.OwnerId;
         await ValidateOwnerAndMicrochipAsync(model, ownerId, petId: id);
+        var photo = await ReadPhotoAsync(model);
 
         if (!ModelState.IsValid)
         {
             model.Id = id;
+            model.HasPhoto = photoStore.Exists(id);
             await LoadOwnerListAsync(user);
             return View("Form", model);
         }
@@ -169,6 +177,10 @@ public class PetsController(
         pet.OwnerId = ownerId!.Value;
         CopyFormToPet(model, pet);
         await db.SaveChangesAsync();
+        if (photo != null)
+            await photoStore.SaveAsync(id, photo);
+        else if (model.RemovePhoto)
+            photoStore.Delete(id);
 
         TempData["Success"] = $"{pet.Name} güncellendi.";
         return RedirectToAction(nameof(Details), new { id });
@@ -209,9 +221,41 @@ public class PetsController(
 
         db.Pets.Remove(pet);
         await db.SaveChangesAsync();
+        photoStore.Delete(id);
 
         TempData["Success"] = $"{pet.Name} silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// The pet's photo, only for users who may see the pet (otherwise 404, like the details page).
+    /// The browser may keep it but must check again with the server before using it.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Photo(int id)
+    {
+        var user = await currentUserService.GetAsync(User);
+        if (await petService.FindVisibleAsync(user, id) == null)
+            return NotFound();
+
+        var photo = photoStore.Find(id);
+        if (photo == null)
+            return NotFound();
+
+        Response.Headers.CacheControl = "private, no-cache";
+        return PhysicalFile(photo.Path, photo.ContentType, enableRangeProcessing: false);
+    }
+
+    /// <summary>Checks an uploaded photo; an error is added to the form. Null when there is no valid upload.</summary>
+    private async Task<PhotoUpload?> ReadPhotoAsync(PetFormViewModel model)
+    {
+        if (model.Photo == null)
+            return null;
+        var upload = await PetPhotoStore.ReadAsync(model.Photo);
+        if (upload.Error == null)
+            return upload;
+        ModelState.AddModelError(nameof(model.Photo), upload.Error);
+        return null;
     }
 
     private async Task ValidateOwnerAndMicrochipAsync(PetFormViewModel model, int? ownerId, int petId)

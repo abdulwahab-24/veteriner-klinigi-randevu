@@ -96,5 +96,8 @@ Desktop.ini
 .DS_Store
 $RECYCLE.BIN/
 
+# Uploaded pet photos (user data, stored at run time)
+App_Data/pet-photos/
+
 # Node (if front-end tooling is used)
 node_modules/

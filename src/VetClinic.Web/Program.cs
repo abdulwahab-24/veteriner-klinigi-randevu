@@ -59,6 +59,8 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<PetService>();
+// Pet photos are stored outside wwwroot and served only through PetsController.Photo.
+builder.Services.AddSingleton(new PetPhotoStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "pet-photos")));
 builder.Services.AddScoped<VaccinationService>();
 builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<AccessTokenService>();

@@ -24,7 +24,7 @@
 
 <div class="card" style="max-width: 860px">
     <div class="card-body p-4">
-        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
             <div class="row g-3">
@@ -84,6 +84,22 @@
                     <label asp-for="Notes" class="form-label"></label>
                     <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Alerjiler, kronik rahatsızlıklar vb."></textarea>
                     <span asp-validation-for="Notes"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Photo" class="form-label"></label>
+                    @if (Model.HasPhoto)
+                    {
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <img src="@Url.Action("Photo", new { id = Model.Id })" alt="@Model.Name fotoğrafı" class="rounded border" width="72" height="72" style="object-fit: cover" />
+                            <div class="form-check">
+                                <input asp-for="RemovePhoto" class="form-check-input" />
+                                <label asp-for="RemovePhoto" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    }
+                    <input asp-for="Photo" type="file" class="form-control" accept="@VetClinic.Web.Services.PetPhotoStore.AcceptedTypes" aria-describedby="photoHelp" />
+                    <div id="photoHelp" class="form-text">JPEG, PNG veya WebP, en fazla 2 MB.@(Model.HasPhoto ? " Yeni bir fotoğraf seçerseniz mevcut fotoğrafın yerini alır." : "")</div>
+                    <span asp-validation-for="Photo"></span>
                 </div>
             </div>
 

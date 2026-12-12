@@ -53,6 +53,16 @@ public class PetFormViewModel : IValidatableObject
     [Display(Name = "Aktif")]
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Optional photo (JPEG, PNG or WebP, at most 2 MB); checked in PetPhotoStore.ReadAsync.</summary>
+    [Display(Name = "Fotoğraf (isteğe bağlı)")]
+    public IFormFile? Photo { get; set; }
+
+    [Display(Name = "Fotoğrafı kaldır")]
+    public bool RemovePhoto { get; set; }
+
+    /// <summary>Filled by the controller: the pet already has a photo (edit page).</summary>
+    public bool HasPhoto { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -82,6 +92,7 @@ public class PetDetailsViewModel
     public Pet Pet { get; set; } = null!;
     public bool CanEdit { get; set; }
     public bool CanAddMedicalRecords { get; set; }
+    public bool HasPhoto { get; set; }
     public VaccinationScheduleDto Vaccinations { get; set; } = null!;
     public List<ExaminationRowViewModel> Examinations { get; set; } = [];
     public List<AppointmentRowViewModel> Appointments { get; set; } = [];

@@ -40,6 +40,10 @@
     <div class="col-lg-4">
         <div class="card mb-3">
             <div class="card-header">Kimlik Bilgileri</div>
+            @if (Model.HasPhoto)
+            {
+                <img src="@Url.Action("Photo", new { id = pet.Id })" alt="@pet.Name fotoğrafı" class="card-img-top" style="max-height: 280px; object-fit: cover" />
+            }
             <div class="card-body">
                 <dl class="detail-list mb-0">
                     <dt>Tür / Irk</dt>
