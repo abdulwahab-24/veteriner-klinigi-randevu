@@ -110,6 +110,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// nosniff, no framing by other sites, limited referrer (see Infrastructure/SecurityHeadersMiddleware.cs).
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 app.UseHttpsRedirection();
 
 // Form values (numbers, dates) are always read in one fixed format, so "4.5" means 4.5 on every
