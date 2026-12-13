@@ -24,13 +24,22 @@ public class AppointmentsController(
     PetService petService,
     AppointmentService appointmentService) : Controller
 {
-    public async Task<IActionResult> Index(AppointmentStatus? status, string period = "upcoming")
+    public async Task<IActionResult> Index(AppointmentStatus? status, string? search, string period = "upcoming")
     {
         var user = await currentUserService.GetAsync(User);
         var query = appointmentService.VisibleAppointments(user);
 
         if (status.HasValue)
             query = query.Where(a => a.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+            query = query.Where(a => a.Pet.Name.Contains(search)
+                                     || (a.Pet.Owner.FirstName + " " + a.Pet.Owner.LastName).Contains(search)
+                                     || (a.Veterinarian.FirstName + " " + a.Veterinarian.LastName).Contains(search)
+                                     || a.ServiceNameSnapshot.Contains(search));
+        }
 
         var today = DateTime.Today;
         query = period switch
@@ -41,6 +50,7 @@ public class AppointmentsController(
         };
 
         ViewData["Status"] = status;
+        ViewData["Search"] = search;
         ViewData["Period"] = period;
         ViewData["ShowOwner"] = !user.IsMember;
         ViewData["ShowVeterinarian"] = !user.IsVeterinarian;

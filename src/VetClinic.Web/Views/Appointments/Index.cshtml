@@ -25,7 +25,7 @@
 <div class="card">
     <div class="card-body border-bottom">
         <form method="get" class="row g-2 align-items-center">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <div class="btn-group w-100" role="group" aria-label="Dönem">
                     @foreach (var (value, text) in periods)
                     {
@@ -34,7 +34,10 @@
                     }
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <input type="search" name="search" value="@ViewData["Search"]" class="form-control" aria-label="Ara" placeholder="Hayvan, sahip, hekim veya hizmet" />
+            </div>
+            <div class="col-md-3">
                 <select name="status" class="form-select" aria-label="Durum" data-auto-submit>
                     <option value="">Tüm durumlar</option>
                     @foreach (var s in Enum.GetValues<AppointmentStatus>())
@@ -43,7 +46,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-funnel"></i> Filtrele</button>
                 <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
             </div>
