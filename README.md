@@ -239,28 +239,105 @@ GET /api/reports/revenue-by-service?from=2026-11-01&to=2026-11-30
 }
 ```
 
-## 5. MCP Sunucusu
+## 5. Yapay Zekâ Entegrasyonu (MCP Sunucusu)
 
-Uygulama `/mcp` adresinde bir **Model Context Protocol** sunucusu sunar (Streamable HTTP, stateless). Bir yapay zekâ asistanı veya herhangi bir MCP istemcisi, kullanıcının erişim anahtarıyla bağlanarak kullanıcının yetkileri dahilinde işlem yapabilir.
+Uygulama, `/mcp` adresinde bir **Model Context Protocol (MCP)** sunucusu sunar. MCP, yapay zekâ asistanlarının dış sistemlerdeki araçları standart bir protokolle (JSON-RPC 2.0) çağırmasını sağlar. Böylece MCP destekleyen herhangi bir yapay zekâ asistanı, kullanıcı adına uygun saatleri sorgulayabilir, aşı takvimini okuyabilir ve randevu talebi oluşturabilir.
 
-| Araç | Tür | Açıklama |
-|------|-----|----------|
-| `uygun_saatler` | Okuma | Hizmet adı ve tarih için uygun hekimleri ve boş saatleri listeler. |
-| `asi_takvimi` | Okuma | Hayvan adına göre aşı geçmişi, yaklaşan ve geciken dozlar. |
-| `randevularim` | Okuma | Kullanıcının yaklaşan randevuları ve durumları. |
-| `randevu_olustur` | **Yazma** | Hayvan, hizmet, hekim ve saat ile `Bekliyor` durumunda randevu talebi oluşturur. |
+- Projede **ücretli bir yapay zekâ API'si veya gömülü bir sohbet botu yoktur.** Uygulama yalnızca araçları sunar; dil modelini, kullanıcının kendi seçtiği MCP istemcisi çalıştırır.
+- Taşıma: **Streamable HTTP**, durumsuz (stateless). Her istek kendi erişim anahtarını taşır.
+- Sunucu bilgisi: `veteriner-klinigi` sürüm `1.0.0`. Araçlar: `src/VetClinic.Web/Mcp/VetClinicMcpTools.cs`.
 
-Araçlar web sayfalarıyla aynı servisleri kullanır; bu yüzden çakışma kontrolü, IDOR koruması ve rol kuralları MCP için de geçerlidir. Hatalı istekler (ör. dolu saat, bulunamayan hayvan) Türkçe açıklamalı MCP hata sonucu olarak döner.
+### Mimari: tek iş katmanı
 
-Bağlanma (MCP Inspector ile):
-
-```bash
-npx @modelcontextprotocol/inspector
-# Transport: Streamable HTTP, URL: https://localhost:7132/mcp
-# Header: Authorization: Bearer vc_...
+```
+ MVC sayfaları ─┐
+ REST API ──────┼──► AppointmentService / VaccinationService / PetService ──► EF Core ──► SQL Server
+ MCP araçları ──┘          (uygun saat, çakışma, kilit, erişim kuralları)
 ```
 
-![MCP istemcisinden araç çağrısı](docs/screenshots/mcp-istemci.png)
+MCP araçları iş kuralı içermez; web sayfaları ve REST API ile **aynı servisleri** çağırır. Bu yüzden çalışma saatleri, hekim izinleri, çakışma kontrolü, `sp_getapplock` ile eşzamanlılık kilidi, rol kuralları ve veri izolasyonu MCP için de aynen geçerlidir. MCP ile oluşturulan randevu doğrudan veritabanına yazılır ve web sayfasında, REST API'de ve hekimin onay ekranında hemen görünür.
+
+### Kimlik doğrulama ve yetkilendirme
+
+1. Uygulamaya giriş yapın ve menüden **API / MCP Erişimi** sayfasını açın.
+2. Yeni bir erişim anahtarı oluşturun (`vc_...`). Anahtar yalnızca bir kez gösterilir; veritabanında sadece SHA-256 özeti saklanır. Anahtarın süresi dolar ve istendiği an iptal edilebilir.
+3. MCP istemcisinde her isteğe `Authorization: Bearer vc_...` başlığını ekleyin.
+
+- Anahtarsız, geçersiz, süresi dolmuş veya iptal edilmiş anahtarla yapılan istekler **401** döner. Çerezle giriş MCP'de kabul edilmez (CSRF'ye kapalı).
+- Araçlar, anahtarın sahibi olan kullanıcının yetkileriyle çalışır: **Üye** yalnızca kendi hayvanlarını görür ve yalnızca kendi hayvanına randevu alabilir; **Hekim** yalnızca kendi hastalarının aşı takvimini görür ve randevu oluşturamaz; **Admin** tüm kayıtlara erişir.
+- Başka bir kullanıcının hayvanının adı yazılsa bile sonuç "bulunamadı" olur; kayıtların varlığı dahi açığa çıkmaz.
+
+### Araçlar
+
+| Araç | Tür | Parametreler | Açıklama |
+|------|-----|--------------|----------|
+| `uygun_saatler` | Okuma | `hizmet`, `tarih` (yyyy-MM-dd), isteğe bağlı `hekim`, `hayvan_adi` | Hizmeti veren hekimleri ve o gündeki boş saatlerini listeler. `hayvan_adi` verilirse hayvanın başka randevusuyla çakışan saatler de çıkarılır. Hekim adı Türkçe harflere duyarlıdır (`ilker` → `İlker`). |
+| `asi_takvimi` | Okuma | `hayvan_adi` | Aşı geçmişi, yaklaşan dozlar (kalan gün ile) ve geciken dozlar. |
+| `randevularim` | Okuma | — | Kullanıcının bugünden itibaren randevuları ve durumları. |
+| `randevu_olustur` | **Yazma** | `hayvan_adi`, `hizmet`, `hekim_id`, `baslangic` (yyyy-MM-ddTHH:mm), isteğe bağlı `notlar` | `Bekliyor` durumunda randevu talebi oluşturur ve veritabanına kaydeder. Hekim onaylayınca kesinleşir. |
+
+Okuma araçları MCP'de `readOnlyHint` ile işaretlidir; böylece istemci yazma işleminden önce kullanıcıdan onay isteyebilir. Hatalı istekler (yanlış tarih biçimi, dolu saat, bulunamayan hayvan, yetkisiz işlem) Türkçe açıklamalı MCP hata sonucu (`isError: true`) olarak döner; asistan bu mesajı kullanıcıya aktarabilir.
+
+### Örnek kullanım akışı
+
+Kullanıcı asistana *"Pamuk için 21 Aralık'ta İlker Hekim'den genel muayene randevusu al"* dediğinde asistan araçları şu sırayla çağırır:
+
+1. `uygun_saatler` → `{"hizmet": "Genel Muayene", "tarih": "2026-12-21", "hekim": "ilker", "hayvan_adi": "Pamuk"}`
+2. Kullanıcıya boş saatleri sunar, kullanıcı 10:00'ı seçer.
+3. `randevu_olustur` → `{"hayvan_adi": "Pamuk", "hizmet": "Genel Muayene", "hekim_id": 1, "baslangic": "2026-12-21T10:00"}`
+
+Örnek yanıt:
+
+```json
+{"id":1,"petId":1,"petName":"Pamuk","veterinarianId":1,"veterinarianName":"İlker Hekim","serviceName":"Genel Muayene",
+ "price":750.00,"start":"2026-12-21T10:00:00","end":"2026-12-21T10:30:00","status":"Pending","statusText":"Bekliyor","statusReason":null}
+```
+
+Aynı saat ikinci kez istenirse: `isError: true` — *"Bu saat aralığında hekimin başka bir randevusu var."*
+
+### Bağlanma
+
+Yerel testte uygulamayı `http` profiliyle başlatın (`dotnet run --project src/VetClinic.Web --launch-profile http`, adres `http://localhost:5063`). Node.js tabanlı istemciler ASP.NET geliştirme sertifikasına varsayılan olarak güvenmediği için `https://localhost:7132` adresi ek ayar gerektirir. Erişim anahtarını yalnızca yerel makinede düz HTTP üzerinden gönderin.
+
+**MCP Inspector (CLI)** ile:
+
+```bash
+# Araç listesi
+npx @modelcontextprotocol/inspector@0.22.0 --cli http://localhost:5063/mcp --transport http \
+  --header "Authorization: Bearer vc_..." --method tools/list
+
+# Araç çağrısı
+npx @modelcontextprotocol/inspector@0.22.0 --cli http://localhost:5063/mcp --transport http \
+  --header "Authorization: Bearer vc_..." --method tools/call --tool-name asi_takvimi --tool-arg hayvan_adi=Pamuk
+```
+
+Inspector'ın görsel arayüzü için `npx @modelcontextprotocol/inspector@0.22.0` çalıştırıp *Transport: Streamable HTTP*, *URL: http://localhost:5063/mcp* ve `Authorization` başlığını girin. (Inspector'ın 2.x sürümleri daha yeni bir Node.js sürümü ister; Node 24.21 ile 2.19.0 sürümü araç listesini boş döndürdüğü için testlerde 0.22.0 kullanılmıştır.)
+
+**Protokol düzeyinde (curl)** — istemci olmadan doğrudan JSON-RPC:
+
+```bash
+curl http://localhost:5063/mcp \
+  -H "Authorization: Bearer vc_..." -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"uygun_saatler","arguments":{"hizmet":"Genel Muayene","tarih":"2026-12-21"}}}'
+```
+
+**Yapay zekâ asistanları:** Streamable HTTP destekleyen MCP istemcilerinde sunucu adresi olarak `http://localhost:5063/mcp` ve başlık olarak `Authorization: Bearer vc_...` tanımlanması yeterlidir.
+
+### Testler
+
+`tests/VetClinic.Tests/Mcp` klasöründeki uçtan uca testler, gerçek uygulamayı (`Program.cs`) geçici bir LocalDB veritabanıyla bellekte çalıştırır ve resmi **MCP C# istemcisi** ile `/mcp` adresine gerçek HTTP istekleri gönderir. Doğrulananlar:
+
+- Anahtarsız, geçersiz ve iptal edilmiş anahtar → 401; geçerli anahtar → 200.
+- Gerekli üç aracın listelenmesi ve okuma/yazma işaretleri.
+- `uygun_saatler` sonucunun doğrudan `AppointmentService` sonucu ile aynı olması; hayvan adıyla çakışan saatlerin çıkarılması; Türkçe harfli hekim filtresi.
+- `randevu_olustur` ile oluşan kaydın SQL Server'da (`Bekliyor`, doğru hekim/saat/süre/oluşturan kullanıcı) bulunması, aynı kaydın REST API'den okunabilmesi ve saatin artık uygun görünmemesi.
+- Dolu saate ikinci randevunun reddedilmesi; başka sahibin hayvanına randevu alınamaması; hekimin randevu oluşturamaması.
+- `asi_takvimi`'nin yaklaşan/geciken dozları doğru hesaplaması ve başka kullanıcının hayvanını göstermemesi.
+
+```bash
+dotnet test --filter "FullyQualifiedName~VetClinic.Tests.Mcp"
+```
 
 ## 6. Kurulum ve Çalıştırma
 
@@ -302,5 +379,5 @@ src/VetClinic.Web
 ├── Models/             Entity, ViewModel ve DTO sınıfları
 ├── Infrastructure/     Türkçe biçimlendirme, Identity Türkçe hata mesajları, API anahtarı doğrulama
 └── Views/              Razor görünümleri (Bootstrap 5)
-tests/VetClinic.Tests   xUnit: randevu kuralları ve eşzamanlılık, erişim kuralları, aşı takvimi, güvenlik
+tests/VetClinic.Tests   xUnit: randevu kuralları ve eşzamanlılık, erişim kuralları, aşı takvimi, güvenlik, uçtan uca MCP testleri
 ```

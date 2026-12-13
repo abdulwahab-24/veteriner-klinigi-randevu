@@ -33,12 +33,13 @@ public class VetClinicMcpTools(
     // ----- Tool definitions (name, description, parameters). The work is done in the *Core methods. -----
 
     [McpServerTool(Name = "uygun_saatler", Title = "Uygun randevu saatleri", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Belirli bir gün ve hizmet için hangi veteriner hekimlerin hangi saatlerde müsait olduğunu listeler. Tüm saatler Türkiye saatidir.")]
+    [Description("Belirli bir gün ve hizmet için hangi veteriner hekimlerin hangi saatlerde müsait olduğunu listeler. Hayvan adı verilirse hayvanın başka randevusu olan saatler de çıkarılır. Tüm saatler Türkiye saatidir.")]
     public Task<CallToolResult> UygunSaatler(
         [Description("Hizmet adı veya bir kısmı, örn. 'Genel Muayene', 'aşı'")] string hizmet,
         [Description("Tarih, yyyy-MM-dd biçiminde, örn. 2026-12-21")] string tarih,
-        [Description("İsteğe bağlı: hekim adı veya bir kısmı")] string? hekim = null) =>
-        RunAsync(() => UygunSaatlerCore(hizmet, tarih, hekim));
+        [Description("İsteğe bağlı: hekim adı veya bir kısmı")] string? hekim = null,
+        [Description("İsteğe bağlı: randevu alınacak evcil hayvanın adı; verilirse yalnızca bu hayvan için gerçekten alınabilecek saatler listelenir")] string? hayvan_adi = null) =>
+        RunAsync(() => UygunSaatlerCore(hizmet, tarih, hekim, hayvan_adi));
 
     [McpServerTool(Name = "asi_takvimi", Title = "Aşı takvimi", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Evcil hayvanın aşı geçmişini, yaklaşan ve geciken aşılarını gösterir. Yalnızca kullanıcının görmeye yetkili olduğu hayvanlar aranır.")]
@@ -63,15 +64,16 @@ public class VetClinicMcpTools(
 
     // ----- Tool implementations -----
 
-    private async Task<List<AvailableVeterinarianDto>> UygunSaatlerCore(string hizmet, string tarih, string? hekim)
+    private async Task<List<AvailableVeterinarianDto>> UygunSaatlerCore(string hizmet, string tarih, string? hekim, string? hayvan_adi)
     {
-        await GetUserAsync();
+        var user = await GetUserAsync();
         var service = await FindServiceAsync(hizmet);
         var date = ParseDate(tarih);
+        int? petId = string.IsNullOrWhiteSpace(hayvan_adi) ? null : await FindPetIdAsync(user, hayvan_adi);
 
-        var vets = await appointmentService.GetAvailableVeterinariansAsync(service.Id, date);
+        var vets = await appointmentService.GetAvailableVeterinariansAsync(service.Id, date, petId);
         if (!string.IsNullOrWhiteSpace(hekim))
-            vets = vets.Where(v => v.Name.Contains(hekim.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
+            vets = vets.Where(v => Turkish.CompareInfo.IndexOf(v.Name, hekim.Trim(), CompareOptions.IgnoreCase) >= 0).ToList();
         return vets;
     }
 
@@ -115,22 +117,14 @@ public class VetClinicMcpTools(
         if (!user.IsAdmin && !user.IsMember)
             throw new McpException("Randevu yalnızca hayvan sahipleri veya yönetici tarafından oluşturulabilir.");
 
-        var pets = await petService.VisiblePets(user)
-            .Where(p => p.IsActive && p.Name == hayvan_adi.Trim())
-            .Select(p => new { p.Id, p.Name })
-            .ToListAsync();
-        if (pets.Count == 0)
-            throw new McpException($"'{hayvan_adi}' adında, randevu alabileceğiniz bir evcil hayvan bulunamadı.");
-        if (pets.Count > 1)
-            throw new McpException($"'{hayvan_adi}' adında birden fazla hayvan var; lütfen web arayüzünden randevu alın.");
-
+        var petId = await FindPetIdAsync(user, hayvan_adi);
         var service = await FindServiceAsync(hizmet);
         if (!DateTime.TryParseExact(baslangic, ["yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd HH:mm"],
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
             throw new McpException("Başlangıç zamanı yyyy-MM-ddTHH:mm biçiminde olmalıdır, örn. 2026-12-21T10:30.");
 
         var result = await appointmentService.BookAsync(
-            new BookingRequest(pets[0].Id, service.Id, hekim_id, start, notlar), user.UserId);
+            new BookingRequest(petId, service.Id, hekim_id, start, notlar), user.UserId);
         if (!result.Success)
             throw new McpException(result.Error!);
 
@@ -178,6 +172,30 @@ public class VetClinicMcpTools(
         if (principal?.Identity?.IsAuthenticated != true)
             throw new McpException("Kimlik doğrulaması gerekli.");
         return await currentUserService.GetAsync(principal);
+    }
+
+    /// <summary>Hekim names are Turkish: "ilker" must match "İlker", which the invariant culture does not do.</summary>
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+    /// <summary>
+    /// The id of the user's single active pet with this name. Uses PetService.VisiblePets, so a member
+    /// can never reach another owner's pet by guessing its name.
+    /// </summary>
+    private async Task<int> FindPetIdAsync(CurrentUser user, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new McpException("Evcil hayvan adı boş olamaz.");
+
+        var ids = await petService.VisiblePets(user)
+            .Where(p => p.IsActive && p.Name == name.Trim())
+            .Select(p => p.Id)
+            .ToListAsync();
+        return ids.Count switch
+        {
+            0 => throw new McpException($"'{name}' adında, randevu alabileceğiniz bir evcil hayvan bulunamadı."),
+            1 => ids[0],
+            _ => throw new McpException($"'{name}' adında birden fazla hayvan var; lütfen web arayüzünden randevu alın.")
+        };
     }
 
     private async Task<Models.Entities.ClinicService> FindServiceAsync(string name)

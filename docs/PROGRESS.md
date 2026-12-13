@@ -7,6 +7,7 @@
 | 2026-12-08 | Proje iskeleti, EF Core modeli ve ilk migration; yerel Türkiye saati |
 | 2026-12-08 | Başlangıç verisi ve Admin hesabı, kayıt/giriş, rol tabanlı menü ve paneller; sahip, evcil hayvan, hekim, hizmet, uzmanlık, çalışma saati ve aşı yönetimi |
 | 2026-12-09 | Randevu sistemi (uygun saatler, çakışma ve eşzamanlılık kontrolü, onay akışı), muayene kayıtları, REST API, erişim anahtarları, MCP sunucusu |
+| 2026-12-13 | Yapay zekâ entegrasyonu: MCP araçlarında düzeltmeler (hayvana göre uygun saat, Türkçe hekim filtresi, boş girdi kontrolü), uçtan uca MCP testleri, README belgeleri |
 
 ## Durum
 
