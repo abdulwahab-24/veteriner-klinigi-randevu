@@ -347,6 +347,9 @@ Gereksinimler: .NET 10 SDK, SQL Server LocalDB.
 git clone https://github.com/abdulwahab-24/veteriner-klinigi-randevu.git
 cd veteriner-klinigi-randevu
 
+# NuGet paketlerini indir (yeni klonda "dotnet ef" komutu bu adım olmadan NETSDK1004 hatası verir)
+dotnet restore
+
 # Admin hesabı (depoya yazılmaz, yalnızca yerel makinede saklanır)
 dotnet user-secrets set "AdminAccount:Email" "ogrencinumarasi@sakarya.edu.tr" --project src/VetClinic.Web
 dotnet user-secrets set "AdminAccount:Password" "<ADMIN_SIFRESI>" --project src/VetClinic.Web
