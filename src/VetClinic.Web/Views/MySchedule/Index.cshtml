@@ -1,0 +1,122 @@
+@model MyScheduleViewModel
+@{
+    ViewData["Title"] = "Çalışma Saatlerim";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Çalışma Saatlerim</h1>
+        <p class="page-subtitle">
+            Randevular yalnızca hem kliniğin açık olduğu hem de sizin çalıştığınız saatlerde, izinli olmadığınız günlerde alınabilir.
+            Bu bilgileri klinik yöneticisi düzenler.
+        </p>
+    </div>
+</div>
+
+@if (!Model.HasWorkingHours)
+{
+    <div class="alert alert-warning" role="alert">
+        <i aria-hidden="true" class="bi bi-exclamation-triangle me-1"></i>
+        Henüz çalışma saatiniz tanımlanmadı; bu nedenle sizden randevu alınamaz. Lütfen klinik yöneticisiyle görüşün.
+    </div>
+}
+@if (Model.Services.Count == 0)
+{
+    <div class="alert alert-warning" role="alert">
+        <i aria-hidden="true" class="bi bi-exclamation-triangle me-1"></i>
+        Verebildiğiniz hizmet seçilmedi; bu nedenle sizden randevu alınamaz.
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-7">
+        <div class="card h-100">
+            <div class="card-header">Haftalık Çalışma Saatleri</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th scope="col">Gün</th><th scope="col">Klinik</th><th scope="col">Çalışma saatlerim</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var day in Model.Days)
+                        {
+                            <tr>
+                                <th scope="row" class="fw-semibold">@Display.DayName(day.DayOfWeek)</th>
+                                <td>
+                                    @if (day.ClinicIsOpen)
+                                    {
+                                        @($"{Display.Time(day.ClinicOpen!.Value)} - {Display.Time(day.ClinicClose!.Value)}")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">Kapalı</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (day.WorkingHours.Count == 0)
+                                    {
+                                        <span class="text-secondary">Çalışmıyorum</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var range in day.WorkingHours)
+                                        {
+                                            <span class="badge text-bg-light border me-1 fs-6 fw-normal">@Display.Time(range.Start) - @Display.Time(range.End)</span>
+                                        }
+                                        @if (!day.ClinicIsOpen)
+                                        {
+                                            <span class="small text-secondary d-block">Klinik kapalı olduğu için bu gün randevu alınamaz.</span>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card h-100">
+            <div class="card-header">İzinlerim (Yaklaşan)</div>
+            @if (Model.TimeOffs.Count == 0)
+            {
+                <div class="empty-state py-4"><i aria-hidden="true" class="bi bi-calendar-x"></i><p class="mb-0">Planlanmış izin yok.</p></div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var t in Model.TimeOffs)
+                    {
+                        <li class="list-group-item">
+                            @Display.DateAndTime(t.Start) - @Display.DateAndTime(t.End)
+                            @if (!string.IsNullOrEmpty(t.Reason)) { <span class="small text-secondary d-block">@t.Reason</span> }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Uzmanlık Alanlarım</div>
+            <div class="card-body">
+                @if (Model.Specialties.Count == 0) { <span class="text-secondary">Tanımlanmamış</span> }
+                @foreach (var s in Model.Specialties) { <span class="badge bg-primary-soft text-primary me-1 mb-1 fs-6 fw-normal">@s</span> }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Verebildiğim Hizmetler</div>
+            <div class="card-body">
+                @if (Model.Services.Count == 0) { <span class="text-secondary">Tanımlanmamış</span> }
+                @foreach (var s in Model.Services) { <span class="badge text-bg-light border me-1 mb-1 fs-6 fw-normal">@s</span> }
+            </div>
+        </div>
+    </div>
+</div>

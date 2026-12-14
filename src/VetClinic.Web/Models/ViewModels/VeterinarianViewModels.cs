@@ -113,3 +113,35 @@ public class TimeOffFormViewModel
     [Display(Name = "Açıklama")]
     public string? Reason { get; set; }
 }
+
+/// <summary>The signed-in veterinarian's own schedule ("Çalışma Saatlerim"), read only.</summary>
+public class MyScheduleViewModel
+{
+    public string FullName { get; set; } = string.Empty;
+    public List<string> Specialties { get; set; } = [];
+    public List<string> Services { get; set; } = [];
+
+    /// <summary>Monday to Sunday, always seven rows.</summary>
+    public List<MyScheduleDayViewModel> Days { get; set; } = [];
+
+    /// <summary>Time off that has not ended yet, earliest first.</summary>
+    public List<TimeOffRowViewModel> TimeOffs { get; set; } = [];
+
+    public bool HasWorkingHours => Days.Any(d => d.WorkingHours.Count > 0);
+}
+
+public class MyScheduleDayViewModel
+{
+    public DayOfWeek DayOfWeek { get; set; }
+
+    /// <summary>Clinic opening hours; null when the clinic is closed that day.</summary>
+    public TimeOnly? ClinicOpen { get; set; }
+    public TimeOnly? ClinicClose { get; set; }
+    public bool ClinicIsOpen => ClinicOpen.HasValue && ClinicClose.HasValue;
+
+    public List<TimeRangeViewModel> WorkingHours { get; set; } = [];
+}
+
+public record TimeRangeViewModel(TimeOnly Start, TimeOnly End);
+
+public record TimeOffRowViewModel(DateTime Start, DateTime End, string? Reason);
