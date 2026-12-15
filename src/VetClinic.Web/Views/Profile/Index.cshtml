@@ -1,0 +1,54 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Profilim</h1>
+        <p class="page-subtitle">Klinik sizinle bu bilgiler üzerinden iletişim kurar. E-posta adresiniz giriş adınızdır ve buradan değiştirilemez.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 760px">
+    <div class="card-body p-4">
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label"></label>
+                    <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label"></label>
+                    <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                    <span asp-validation-for="LastName"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" placeholder="0555 123 45 67" autocomplete="tel" />
+                    <span asp-validation-for="Phone"></span>
+                </div>
+                <div class="col-md-6">
+                    <label for="profile-email" class="form-label">E-posta</label>
+                    <input id="profile-email" type="email" class="form-control" value="@Model.Email" readonly aria-describedby="profile-email-help" />
+                    <div id="profile-email-help" class="form-text">Giriş adınız olduğu için değiştirilemez.</div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Address" class="form-label"></label>
+                    <textarea asp-for="Address" class="form-control" rows="2" autocomplete="street-address"></textarea>
+                    <span asp-validation-for="Address"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i aria-hidden="true" class="bi bi-check-lg"></i> Kaydet</button>
+                <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
