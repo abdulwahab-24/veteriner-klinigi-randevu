@@ -103,9 +103,12 @@ public sealed partial class AuthorizationTestHost : IAsyncLifetime
         await Database.DisposeAsync();
     }
 
-    /// <summary>A client that keeps cookies and does not follow redirects, so 302 answers can be checked.</summary>
-    public HttpClient CreateClient() =>
-        Factory.CreateClient(new WebApplicationFactoryClientOptions
+    /// <summary>
+    /// A client that keeps cookies and does not follow redirects, so 302 answers can be checked.
+    /// <paramref name="factory"/> is for a variant of <see cref="Factory"/> with replaced services.
+    /// </summary>
+    public HttpClient CreateClient(WebApplicationFactory<Program>? factory = null) =>
+        (factory ?? Factory).CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false,
@@ -113,9 +116,9 @@ public sealed partial class AuthorizationTestHost : IAsyncLifetime
         });
 
     /// <summary>Signs in through the real login form (with its anti-forgery token) and returns the client.</summary>
-    public async Task<HttpClient> SignInAsync(TestUser user)
+    public async Task<HttpClient> SignInAsync(TestUser user, WebApplicationFactory<Program>? factory = null)
     {
-        var client = CreateClient();
+        var client = CreateClient(factory);
         var form = await FormTokenAsync(client, "/Account/Login");
         var response = await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -136,6 +139,22 @@ public sealed partial class AuthorizationTestHost : IAsyncLifetime
             ["__RequestVerificationToken"] = await FormTokenAsync(client, "/Dashboard")
         };
         return await client.PostAsync(url, new FormUrlEncodedContent(values));
+    }
+
+    /// <summary>Posts a multipart form with one file (a photo upload), with the anti-forgery token like <see cref="PostFormAsync"/>.</summary>
+    public static async Task<HttpResponseMessage> PostMultipartAsync(
+        HttpClient client, string url, Dictionary<string, string> fields, string fileField, string fileName, byte[] bytes, string contentType)
+    {
+        var content = new MultipartFormDataContent
+        {
+            { new StringContent(await FormTokenAsync(client, "/Dashboard")), "__RequestVerificationToken" }
+        };
+        foreach (var (name, value) in fields)
+            content.Add(new StringContent(value), name);
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        content.Add(file, fileField, fileName);
+        return await client.PostAsync(url, content);
     }
 
     public async Task<string> CreateTokenAsync(TestUser user)
