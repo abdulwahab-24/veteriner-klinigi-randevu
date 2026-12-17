@@ -1,12 +1,17 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
+| Öğrenci Numarası | Ad Soyad | GitHub |
+|------------------|----------|--------|
+| `[1. ÖĞRENCİ NUMARASI]` | `[1. AD SOYAD]` | [abdulwahab-24](https://github.com/abdulwahab-24) |
+| `[2. ÖĞRENCİ NUMARASI]` | `[2. AD SOYAD]` | [yaslam222](https://github.com/yaslam222) |
+
 | Alan | Bilgi |
 |------|-------|
-| Öğrenci Numarası | `[ÖĞRENCİ NUMARASI]` |
-| Ad Soyad | `[AD SOYAD]` |
 | Ders Grubu | `[DERS GRUBU]` |
 | Ders | Web Programlama |
-| GitHub | https://github.com/abdulwahab-24/veteriner-klinigi-randevu |
+| GitHub Deposu | https://github.com/abdulwahab-24/veteriner-klinigi-randevu |
+
+> Köşeli parantez içindeki öğrenci bilgileri grup üyeleri tarafından doldurulacaktır.
 
 ## 1. Proje Tanıtımı
 
@@ -413,3 +418,12 @@ src/VetClinic.Web
 └── Views/              Razor görünümleri (Bootstrap 5)
 tests/VetClinic.Tests   xUnit: randevu kuralları ve eşzamanlılık, erişim kuralları, aşı takvimi, güvenlik, uçtan uca MCP testleri
 ```
+
+## 8. Katkılar
+
+Her madde `main` dalındaki commit'lere dayanır (`git log` ile doğrulanabilir).
+
+| Üye | Katkılar |
+|-----|----------|
+| **abdulwahab-24** (Abdulwahab) | Proje iskeleti ve ilk README; EF Core modeli, ilk migration ve yerel Türkiye saati; başlangıç verisi, kimlik doğrulama, sahip/evcil hayvan/hekim/hizmet/uzmanlık/çalışma saati/aşı yönetimi; randevu sistemi (uygun saat, çakışma ve eşzamanlılık), REST API ve MCP sunucusu; tasarım sistemi, ortak yerleşim ve herkese açık sayfalar; randevu değiştirme; evcil hayvan fotoğrafı; randevu listesinde arama; yeni klonda veritabanı kurulum düzeltmesi; yetkilendirme entegrasyon testleri |
+| **yaslam222** | Yalnızca Admin'e açık randevu silme (onay sayfası ile); satır içi JavaScript olaylarının `data-*` özniteliklerine taşınması; güvenlik yanıt başlıkları (middleware); MCP araçlarında iyileştirmeler ve uçtan uca MCP testleri; hekim için "Çalışma Saatlerim" sayfası; üye profili "Profilim"; güvenlik açığı bulunan NuGet paketlerinin güncellenmesi; README ekran görüntüleri; README ve ilerleme belgeleri; üç rolün elle test edilmesi |
