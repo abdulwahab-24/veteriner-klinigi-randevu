@@ -360,6 +360,8 @@ a.timeline-item:hover { background: var(--vc-teal-50); }
 .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--vc-space-2); padding: var(--vc-space-10) var(--vc-space-6); color: var(--vc-text-2); }
 .empty-state > .bi { font-size: 1.5rem; width: 3.25rem; height: 3.25rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--vc-teal-50); color: var(--vc-teal-600); margin-bottom: var(--vc-space-1); }
 .empty-state h2, .empty-state h3 { font-size: var(--vc-fs-h3); color: var(--vc-text); margin: 0; }
+/* Pages that consist only of a message (not found, access denied) use it as their main heading. */
+.empty-state h1 { font-size: var(--vc-fs-h2); color: var(--vc-text); margin: 0; }
 .empty-state p { margin: 0; max-width: 42ch; }
 .empty-state .btn { margin-top: var(--vc-space-3); }
 .empty-state-sm { padding: var(--vc-space-6) var(--vc-space-4); }

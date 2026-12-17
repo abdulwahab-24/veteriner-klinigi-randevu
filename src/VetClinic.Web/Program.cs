@@ -113,6 +113,13 @@ if (!app.Environment.IsDevelopment())
 // nosniff, no framing by other sites, limited referrer (see Infrastructure/SecurityHeadersMiddleware.cs).
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
+// A page that answers with an empty error status (for example 404 for a missing record or a record
+// of another owner) shows a readable page in the site layout instead of the browser's own error
+// screen. The status code itself is kept. The REST API and the MCP endpoint are left unchanged.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Home/ErrorStatus", "?code={0}"));
+
 app.UseHttpsRedirection();
 
 // Form values (numbers, dates) are always read in one fixed format, so "4.5" means 4.5 on every

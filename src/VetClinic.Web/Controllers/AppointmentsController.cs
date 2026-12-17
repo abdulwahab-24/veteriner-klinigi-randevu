@@ -123,7 +123,12 @@ public class AppointmentsController(
         {
             if (await FindBookablePetAsync(user, model.PetId.Value) == null)
                 return NotFound();
-            await SearchAsync(model);
+
+            // A past day (old link, edited address) gets its own message instead of "no free time".
+            if (model.Date < DateOnly.FromDateTime(DateTime.Today))
+                ModelState.AddModelError(nameof(model.Date), PastDateMessage);
+            else
+                await SearchAsync(model);
         }
 
         await LoadListsAsync(user, model);
@@ -314,6 +319,8 @@ public class AppointmentsController(
     }
 
     // ----- Helpers -----
+
+    public const string PastDateMessage = "Seçilen tarih geçmişte kaldı. Lütfen bugünü veya ileri bir tarihi seçin.";
 
     /// <summary>Admin: any active pet. Member: own active pets. Others: none.</summary>
     private async Task<Pet?> FindBookablePetAsync(CurrentUser user, int petId)

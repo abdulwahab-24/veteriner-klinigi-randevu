@@ -45,6 +45,13 @@ public class HomeController(VetClinicDbContext db) : Controller
 
     public IActionResult Privacy() => View();
 
+    /// <summary>
+    /// Page for an empty error status such as 404 (see UseStatusCodePagesWithReExecute in Program.cs).
+    /// The same text is shown whether a record does not exist or belongs to someone else.
+    /// </summary>
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult ErrorStatus(int code) => View(code);
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

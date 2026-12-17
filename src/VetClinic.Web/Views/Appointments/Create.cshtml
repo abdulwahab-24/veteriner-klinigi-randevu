@@ -54,6 +54,7 @@ else
                     <label asp-for="Date" class="form-label"></label>
                     <input asp-for="Date" type="date" class="form-control" required
                            min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(VetClinic.Web.Services.AppointmentService.MaxDaysAhead).ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="Date" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6 col-xl-3">
                     <label asp-for="VeterinarianId" class="form-label"></label>

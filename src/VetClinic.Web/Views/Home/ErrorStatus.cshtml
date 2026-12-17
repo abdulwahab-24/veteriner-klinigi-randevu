@@ -1,0 +1,33 @@
+@model int
+@* Shown for an empty error status (UseStatusCodePagesWithReExecute in Program.cs). A missing record
+   and a record of another owner get the same text, so the page does not reveal which records exist. *@
+@{
+    var notFound = Model == 404;
+    ViewData["Title"] = notFound ? "Sayfa bulunamadı" : "İstek tamamlanamadı";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="@(signedIn ? "" : "container py-5")">
+    <section class="card mw-form-md">
+        <div class="empty-state">
+            <i class="bi @(notFound ? "bi-signpost-split" : "bi-exclamation-triangle")" aria-hidden="true"></i>
+            <h1>@ViewData["Title"]</h1>
+            @if (notFound)
+            {
+                <p>Aradığınız sayfa veya kayıt bulunamadı. Adres hatalı olabilir, kayıt silinmiş olabilir ya da bu kaydı görüntüleme yetkiniz olmayabilir.</p>
+            }
+            else
+            {
+                <p>İsteğiniz işlenemedi (hata kodu @Model). Lütfen sayfayı yenileyin veya bir önceki sayfaya dönün.</p>
+            }
+            @if (signedIn)
+            {
+                <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Panele dön</a>
+            }
+            else
+            {
+                <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+            }
+        </div>
+    </section>
+</div>
