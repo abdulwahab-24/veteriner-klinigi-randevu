@@ -355,7 +355,7 @@ dotnet user-secrets set "AdminAccount:Email" "ogrencinumarasi@sakarya.edu.tr" --
 dotnet user-secrets set "AdminAccount:Password" "<ADMIN_SIFRESI>" --project src/VetClinic.Web
 
 # Veritabanını oluştur
-dotnet tool install --global dotnet-ef --version 10.0.15
+dotnet tool install --global dotnet-ef --version 10.0.16
 dotnet ef database update --project src/VetClinic.Web
 
 # Çalıştır
