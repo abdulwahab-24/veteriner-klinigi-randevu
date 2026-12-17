@@ -213,65 +213,267 @@ Görüntüler çalışan uygulamadan, yalnızca örnek (demo) verilerle alınmı
 
 ## 4. REST API
 
-Tüm uçlar `Authorization: Bearer <anahtar>` başlığı ister. Anahtar, uygulamada **API / MCP Erişimi** sayfasından oluşturulur ve kullanıcının kendi yetkileriyle çalışır. Hatalar RFC 7807 *problem details* biçiminde Türkçe açıklamayla döner.
+REST API, web sayfaları ve MCP araçlarıyla **aynı servisleri** (`AppointmentService`, `PetService`, `VaccinationService`) kullanır; uygun saat, çakışma ve erişim kuralları tek yerde yazılıdır. Kod: `src/VetClinic.Web/Controllers/Api/`.
 
-| Metot | Uç | Açıklama | Durum kodları |
-|-------|----|----------|---------------|
-| GET | `/api/services` | Aktif hizmetler (fiyat, süre) | 200, 401 |
-| GET | `/api/veterinarians?specialty=&serviceId=` | Hekimler; uzmanlık ve hizmete göre filtre | 200, 401 |
-| GET | `/api/veterinarians/{id}` | Tek hekim | 200, 404 |
-| GET | `/api/availability?serviceId=&date=&petId=` | Belirli gün ve hizmet için **uygun hekimler ve boş saatleri** | 200, 400, 404 |
-| GET | `/api/pets?species=` | Kullanıcının görebildiği hayvanlar | 200 |
-| GET | `/api/pets/{id}` | Tek hayvan | 200, 404 |
-| GET | `/api/pets/{id}/vaccinations` | **Hayvanın aşı geçmişi, yaklaşan ve geciken dozlar** | 200, 404 |
-| GET | `/api/appointments?status=&from=&to=` | Randevular | 200, 400 |
-| GET | `/api/appointments/{id}` | Tek randevu | 200, 404 |
-| POST | `/api/appointments` | Randevu talebi oluşturur | 201, 400, 403, 404 |
-| POST | `/api/appointments/{id}/status` | Onayla / reddet / iptal / tamamla | 200, 400, 404 |
-| GET | `/api/reports/revenue-by-service?from=&to=` | **Hizmet türüne göre gelir** (yalnızca Admin, LINQ `GroupBy`) | 200, 400, 403 |
+- **Kimlik doğrulama:** her istek `Authorization: Bearer <anahtar>` başlığı ister. Anahtar, uygulamada **API / MCP Erişimi** sayfasından oluşturulur ve sahibinin yetkileriyle çalışır. Oturum çerezi kabul edilmez (CSRF'ye kapalı).
+- **Veri izolasyonu:** üye yalnızca kendi hayvanlarını ve randevularını, hekim yalnızca kendi hastalarını ve randevularını görür; Admin hepsini görür. Başka birine ait kayıt istendiğinde **404** döner (kaydın varlığı açığa çıkmaz).
+- **DTO:** cevaplar veritabanı entity'leri değil, `Models/Dtos` altındaki DTO'lardır; kullanıcı kimlikleri, parola verisi ve `RowVersion` gibi iç alanlar dışarı çıkmaz.
+- **LINQ:** filtreler (`specialty`, `serviceId`, `species`, `status`, `from`/`to`) ve gelir raporu (`GroupBy`) EF Core LINQ sorgularıdır.
+- **Hatalar:** RFC 7807 *problem details* biçiminde, Türkçe `detail` ile döner. Anahtarsız veya geçersiz anahtarla gelen istek **401** alır (giriş sayfasına yönlendirilmez).
 
-Örnek istek: randevu oluşturma
+### Uçlar
+
+| Metot | Uç | Açıklama | Kimler | Durum kodları |
+|-------|----|----------|--------|---------------|
+| GET | `/api/services` | Aktif hizmetler (ad, açıklama, fiyat, süre) | Her rol | 200, 401 |
+| GET | `/api/veterinarians?specialty=&serviceId=` | Aktif hekimler; uzmanlık adına ve hizmete göre filtre | Her rol | 200, 401 |
+| GET | `/api/veterinarians/{id}` | Tek hekim | Her rol | 200, 401, 404 |
+| GET | `/api/availability?serviceId=&date=&petId=` | Hizmet ve gün için **uygun hekimler ve boş saatleri**; `petId` verilirse hayvanın başka randevusuyla çakışan saatler de çıkarılır | Her rol (`petId` yalnızca görülebilen hayvan) | 200, 400, 401, 404 |
+| GET | `/api/pets?species=` | Kullanıcının görebildiği hayvanlar | Her rol | 200, 401 |
+| GET | `/api/pets/{id}` | Tek hayvan | Her rol | 200, 401, 404 |
+| GET | `/api/pets/{id}/vaccinations` | **Aşı geçmişi, yaklaşan ve geciken dozlar** | Her rol | 200, 401, 404 |
+| GET | `/api/appointments?status=&from=&to=` | Görülebilen randevular (en fazla 500) | Her rol | 200, 400, 401 |
+| GET | `/api/appointments/{id}` | Tek randevu | Her rol | 200, 401, 404 |
+| POST | `/api/appointments` | `Bekliyor` durumunda randevu talebi | Üye (kendi hayvanı), Admin; hekim → 403 | 201, 400, 401, 403, 404 |
+| POST | `/api/appointments/{id}/status` | `Approved`, `Rejected` (gerekçe zorunlu), `Cancelled`, `Completed`, `NoShow` | Web sayfasındaki kurallarla aynı | 200, 400, 401, 404 |
+| GET | `/api/reports/revenue-by-service?from=&to=` | **Hizmet türüne göre tamamlanan randevu sayısı ve gelir** (LINQ `GroupBy`) | Yalnızca Admin | 200, 400, 401, 403 |
+
+### DTO'lar
+
+| DTO | Alanlar |
+|-----|---------|
+| `ServiceDto` | `id`, `name`, `description`, `price`, `durationMinutes` |
+| `VeterinarianDto` | `id`, `name`, `phone`, `specialties[]`, `services[]` (`ServiceDto`), `workingHours[]` (`day`, `start`, `end`) |
+| `AvailableVeterinarianDto` | `veterinarianId`, `name`, `specialties[]`, `slots[]` (`start`, `end`) |
+| `PetDto` | `id`, `name`, `species`, `breed`, `sex`, `birthDate`, `weightKg`, `microchipNo`, `ownerId`, `ownerName`, `isActive` |
+| `VaccinationScheduleDto` | `petId`, `petName`, `species`, `ownerName`, `history[]`, `upcoming[]`, `overdue[]` (`vaccineName`, `dueDate`, `daysLeft`) |
+| `AppointmentDto` | `id`, `petId`, `petName`, `veterinarianId`, `veterinarianName`, `serviceName`, `price`, `start`, `end`, `status`, `statusText`, `statusReason` |
+| `RevenueReportDto` | `from`, `to`, `totalRevenue`, `services[]` (`serviceName`, `completedAppointments`, `totalRevenue`, `averagePrice`) |
+| `CreateAppointmentRequest` (istek) | `petId`, `serviceId`, `veterinarianId`, `start` (Türkiye saati, `yyyy-MM-ddTHH:mm`), `notes` (isteğe bağlı) |
+| `ChangeAppointmentStatusRequest` (istek) | `status`, `reason` |
+
+### Gerçek istek ve cevap örnekleri
+
+Aşağıdaki cevaplar çalışan uygulamadan, ayrı bir test veritabanındaki örnek verilerle 17.12.2026'da alınmıştır (örnek üye: Selin Kara, kedisi Tarçın). Anahtar değerleri gösterilmemiştir.
+
+**Hizmete göre hekimler:** `GET /api/veterinarians?serviceId=4` (Diş Temizliği) → `200 OK`
+
+```json
+[
+  {
+    "id": 2,
+    "name": "Zeynep Kaya",
+    "phone": "05334445566",
+    "specialties": [
+      "Cerrahi"
+    ],
+    "services": [
+      {
+        "id": 1,
+        "name": "Genel Muayene",
+        "description": "Genel sağlık kontrolü ve fiziksel muayene.",
+        "price": 750.00,
+        "durationMinutes": 30
+      },
+      {
+        "id": 4,
+        "name": "Diş Temizliği",
+        "description": "Diş taşı temizliği ve ağız bakımı.",
+        "price": 2500.00,
+        "durationMinutes": 60
+      }
+    ],
+    "workingHours": [
+      {
+        "day": "Pazartesi",
+        "start": "13:00",
+        "end": "18:00"
+      },
+      {
+        "day": "Salı",
+        "start": "09:00",
+        "end": "18:00"
+      }
+    ]
+  }
+]
+```
+
+**Uygun hekimler ve saatler:** `GET /api/availability?serviceId=4&date=2026-12-28&petId=7` → `200 OK`
+
+60 dakikalık hizmet için yalnızca hekimin çalışma aralığına sığan, hekimin ve Tarçın'ın diğer randevularıyla çakışmayan başlangıç saatleri listelenir (Tarçın'ın o gün 13:30 ve 15:00'te randevusu olduğu için daha erken saatler çıkarılmıştır).
+
+```json
+[
+  {
+    "veterinarianId": 2,
+    "name": "Zeynep Kaya",
+    "specialties": [
+      "Cerrahi"
+    ],
+    "slots": [
+      {
+        "start": "2026-12-28T15:30:00",
+        "end": "2026-12-28T16:30:00"
+      },
+      {
+        "start": "2026-12-28T15:45:00",
+        "end": "2026-12-28T16:45:00"
+      },
+      {
+        "start": "2026-12-28T16:00:00",
+        "end": "2026-12-28T17:00:00"
+      },
+      {
+        "start": "2026-12-28T16:15:00",
+        "end": "2026-12-28T17:15:00"
+      },
+      {
+        "start": "2026-12-28T16:30:00",
+        "end": "2026-12-28T17:30:00"
+      },
+      {
+        "start": "2026-12-28T16:45:00",
+        "end": "2026-12-28T17:45:00"
+      },
+      {
+        "start": "2026-12-28T17:00:00",
+        "end": "2026-12-28T18:00:00"
+      }
+    ]
+  }
+]
+```
+
+**Aşı geçmişi, yaklaşan ve geciken dozlar:** `GET /api/pets/7/vaccinations` → `200 OK`
+
+```json
+{
+  "petId": 7,
+  "petName": "Tarçın",
+  "species": "Kedi",
+  "ownerName": "Selin Kara",
+  "history": [
+    {
+      "id": 8,
+      "vaccineName": "İç parazit",
+      "administeredDate": "2026-11-20T00:00:00",
+      "nextDueDate": "2027-02-20",
+      "veterinarianName": "Zeynep Kaya",
+      "batchNumber": null,
+      "notes": null
+    },
+    {
+      "id": 6,
+      "vaccineName": "Karma (FVRCP)",
+      "administeredDate": "2025-12-30T00:00:00",
+      "nextDueDate": "2026-12-30",
+      "veterinarianName": "İlker Hekim",
+      "batchNumber": null,
+      "notes": null
+    },
+    {
+      "id": 7,
+      "vaccineName": "Kuduz",
+      "administeredDate": "2025-12-05T00:00:00",
+      "nextDueDate": "2026-12-05",
+      "veterinarianName": "İlker Hekim",
+      "batchNumber": null,
+      "notes": null
+    }
+  ],
+  "upcoming": [
+    {
+      "vaccineName": "Karma (FVRCP)",
+      "dueDate": "2026-12-30",
+      "daysLeft": 13
+    },
+    {
+      "vaccineName": "İç parazit",
+      "dueDate": "2027-02-20",
+      "daysLeft": 65
+    }
+  ],
+  "overdue": [
+    {
+      "vaccineName": "Kuduz",
+      "dueDate": "2026-12-05",
+      "daysLeft": -12
+    }
+  ]
+}
+```
+
+**Randevu oluşturma:**
 
 ```http
 POST /api/appointments
 Authorization: Bearer vc_...
-Content-Type: application/json
+Content-Type: application/json; charset=utf-8
 
-{ "petId": 1, "serviceId": 1, "veterinarianId": 1, "start": "2026-12-14T09:30", "notes": "Yıllık kontrol" }
+{"petId":7,"serviceId":1,"veterinarianId":1,"start":"2026-12-28T15:00","notes":"Diş taşı kontrolü"}
 ```
 
-Örnek cevap: `201 Created`, `Location: /api/appointments/1`
+Cevap: `201 Created`, `Location: http://localhost:5081/api/appointments/1012`
 
 ```json
 {
-  "id": 1, "petId": 1, "petName": "Pamuk", "veterinarianId": 1, "veterinarianName": "Ali Demir",
-  "serviceName": "Genel Muayene", "price": 750.00,
-  "start": "2026-12-14T09:30:00", "end": "2026-12-14T10:00:00",
-  "status": "Pending", "statusText": "Bekliyor", "statusReason": null
+  "id": 1012,
+  "petId": 7,
+  "petName": "Tarçın",
+  "veterinarianId": 1,
+  "veterinarianName": "İlker Hekim",
+  "serviceName": "Genel Muayene",
+  "price": 750.00,
+  "start": "2026-12-28T15:00:00",
+  "end": "2026-12-28T15:30:00",
+  "status": "Pending",
+  "statusText": "Bekliyor",
+  "statusReason": null
 }
 ```
 
-Aynı hekime kısmen çakışan bir saat istenirse: `400 Bad Request`
-
-```json
-{ "title": "İstek işlenemedi", "status": 400, "detail": "Bu saat aralığında hekimin başka bir randevusu var." }
-```
-
-Örnek istek: gelir raporu (Admin)
-
-```http
-GET /api/reports/revenue-by-service?from=2026-11-01&to=2026-11-30
-```
+**Hekimin dolu saatiyle kısmen çakışan istek:** `{"petId":7,"serviceId":4,"veterinarianId":2,"start":"2026-12-28T14:00"}` → `400 Bad Request`
 
 ```json
 {
-  "from": "2026-11-01", "to": "2026-11-30", "totalRevenue": 4050.00,
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "İstek işlenemedi",
+  "status": 400,
+  "detail": "Bu saat aralığında hekimin başka bir randevusu var."
+}
+```
+
+**Başka üyenin hayvanı:** başka bir üyenin anahtarıyla `GET /api/pets/7` → `404 Not Found` (aynı istekle randevu oluşturma da `404` döner)
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Bulunamadı",
+  "status": 404,
+  "detail": "Evcil hayvan bulunamadı."
+}
+```
+
+**Gelir raporu (Admin):** `GET /api/reports/revenue-by-service?from=2026-12-01&to=2026-12-31` → `200 OK`. Aynı istek üye anahtarıyla `403 Forbidden`, anahtarsız `401 Unauthorized` döner.
+
+```json
+{
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "totalRevenue": 1500.00,
   "services": [
-    { "serviceName": "Diş Temizliği", "completedAppointments": 1, "totalRevenue": 2500.00, "averagePrice": 2500.00 },
-    { "serviceName": "Genel Muayene", "completedAppointments": 2, "totalRevenue": 1550.00, "averagePrice": 775.00 }
+    {
+      "serviceName": "Genel Muayene",
+      "completedAppointments": 2,
+      "totalRevenue": 1500.00,
+      "averagePrice": 750.00
+    }
   ]
 }
 ```
+
+> Windows'ta Türkçe karakter içeren gövdeyi `curl -d '...'` ile göndermek, komut satırının kodlaması yüzünden geçersiz JSON'a (400) yol açabilir; gövdeyi UTF-8 bir dosyaya yazıp `--data-binary @istek.json` ile gönderin.
 
 ## 5. Yapay Zekâ Entegrasyonu (MCP Sunucusu)
 
@@ -328,6 +530,224 @@ Kullanıcı asistana *"Pamuk için 21 Aralık'ta İlker Hekim'den genel muayene 
 ```
 
 Aynı saat ikinci kez istenirse: `isError: true` — *"Bu saat aralığında hekimin başka bir randevusu var."*
+
+### MCP istemcisinden gerçek çağrı
+
+MCP Inspector 0.22.0 ile uygulamaya bağlanılıp `randevu_olustur` aracı çağrılmıştır: taşıma *Streamable HTTP*, adres `http://localhost:5081/mcp`, sunucu `veteriner-klinigi 1.0.0`, dört araç listelenmiş, araç başarıyla çalışmış ve `Bekliyor` durumunda bir randevu oluşturmuştur. `Authorization` başlığındaki anahtar gizlidir; görüntü ayrı bir test veritabanındaki örnek üye ile alınmıştır.
+
+![MCP Inspector ile randevu_olustur çağrısı](docs/screenshots/mcp-istemci.png)
+
+### Gerçek araç çağrıları
+
+Aşağıdaki girdiler ve çıktılar çalışan uygulamadan, MCP Inspector 0.22.0 (CLI) ile örnek üye Selin Kara'nın anahtarı kullanılarak 17.12.2026'da alınmıştır. Çıktılar sunucunun döndürdüğü metnin aynısıdır (yalnızca okunabilirlik için girintilenmiştir).
+
+| Kontrol | Sonuç |
+|---------|-------|
+| `initialize` anahtarsız / geçersiz anahtarla | `401 Unauthorized` |
+| `initialize` geçerli anahtarla | `200`, `serverInfo`: `veteriner-klinigi` `1.0.0`, protokol `2025-06-18` |
+| `tools/list` | `uygun_saatler`, `asi_takvimi`, `randevularim`, `randevu_olustur` |
+| `tools/call` | Her araç çalıştı; hatalı istekler `isError: true` ve Türkçe mesajla döndü |
+
+**`uygun_saatler`** (okuma) — girdi `{"hizmet": "Diş Temizliği", "tarih": "2026-12-28", "hayvan_adi": "Tarçın"}`
+
+Çıktı, aynı gün ve hizmet için REST API'nin `GET /api/availability?serviceId=4&date=2026-12-28&petId=7` cevabıyla **birebir aynıdır** (4. bölüm); iki kanal aynı `AppointmentService.GetAvailableVeterinariansAsync` metodunu çağırır.
+
+```json
+[
+  {
+    "veterinarianId": 2,
+    "name": "Zeynep Kaya",
+    "specialties": [
+      "Cerrahi"
+    ],
+    "slots": [
+      {
+        "start": "2026-12-28T15:30:00",
+        "end": "2026-12-28T16:30:00"
+      },
+      {
+        "start": "2026-12-28T15:45:00",
+        "end": "2026-12-28T16:45:00"
+      },
+      {
+        "start": "2026-12-28T16:00:00",
+        "end": "2026-12-28T17:00:00"
+      },
+      {
+        "start": "2026-12-28T16:15:00",
+        "end": "2026-12-28T17:15:00"
+      },
+      {
+        "start": "2026-12-28T16:30:00",
+        "end": "2026-12-28T17:30:00"
+      },
+      {
+        "start": "2026-12-28T16:45:00",
+        "end": "2026-12-28T17:45:00"
+      },
+      {
+        "start": "2026-12-28T17:00:00",
+        "end": "2026-12-28T18:00:00"
+      }
+    ]
+  }
+]
+```
+
+**`asi_takvimi`** (okuma) — girdi `{"hayvan_adi": "Tarçın"}`
+
+```json
+[
+  {
+    "petId": 7,
+    "petName": "Tarçın",
+    "species": "Kedi",
+    "ownerName": "Selin Kara",
+    "history": [
+      {
+        "id": 8,
+        "vaccineName": "İç parazit",
+        "administeredDate": "2026-11-20T00:00:00",
+        "nextDueDate": "2027-02-20",
+        "veterinarianName": "Zeynep Kaya",
+        "batchNumber": null,
+        "notes": null
+      },
+      {
+        "id": 6,
+        "vaccineName": "Karma (FVRCP)",
+        "administeredDate": "2025-12-30T00:00:00",
+        "nextDueDate": "2026-12-30",
+        "veterinarianName": "İlker Hekim",
+        "batchNumber": null,
+        "notes": null
+      },
+      {
+        "id": 7,
+        "vaccineName": "Kuduz",
+        "administeredDate": "2025-12-05T00:00:00",
+        "nextDueDate": "2026-12-05",
+        "veterinarianName": "İlker Hekim",
+        "batchNumber": null,
+        "notes": null
+      }
+    ],
+    "upcoming": [
+      {
+        "vaccineName": "Karma (FVRCP)",
+        "dueDate": "2026-12-30",
+        "daysLeft": 13
+      },
+      {
+        "vaccineName": "İç parazit",
+        "dueDate": "2027-02-20",
+        "daysLeft": 65
+      }
+    ],
+    "overdue": [
+      {
+        "vaccineName": "Kuduz",
+        "dueDate": "2026-12-05",
+        "daysLeft": -12
+      }
+    ]
+  }
+]
+```
+
+**`randevu_olustur`** (yazma) — girdi `{"hayvan_adi": "Tarçın", "hizmet": "Genel Muayene", "hekim_id": 1, "baslangic": "2026-12-29T10:30", "notlar": "Yıllık kontrol"}`
+
+```json
+{
+  "id": 1013,
+  "petId": 7,
+  "petName": "Tarçın",
+  "veterinarianId": 1,
+  "veterinarianName": "İlker Hekim",
+  "serviceName": "Genel Muayene",
+  "price": 750.00,
+  "start": "2026-12-29T10:30:00",
+  "end": "2026-12-29T11:00:00",
+  "status": "Pending",
+  "statusText": "Bekliyor",
+  "statusReason": null
+}
+```
+
+Kayıt veritabanına `Pending` (`Bekliyor`) durumunda, 750,00 ₺ ve 30 dakika ile, oluşturan kullanıcı örnek üye olarak yazılmıştır; web arayüzünde hekimin onay ekranında görünür.
+
+**`randevularim`** (okuma) — girdi yok; kullanıcının bugünden itibaren randevuları (REST ve MCP ile oluşturulanlar birlikte):
+
+```json
+[
+  {
+    "id": 1011,
+    "petId": 7,
+    "petName": "Tarçın",
+    "veterinarianId": 2,
+    "veterinarianName": "Zeynep Kaya",
+    "serviceName": "Diş Temizliği",
+    "price": 2500.00,
+    "start": "2026-12-28T13:30:00",
+    "end": "2026-12-28T14:30:00",
+    "status": "Pending",
+    "statusText": "Bekliyor",
+    "statusReason": null
+  },
+  {
+    "id": 1012,
+    "petId": 7,
+    "petName": "Tarçın",
+    "veterinarianId": 1,
+    "veterinarianName": "İlker Hekim",
+    "serviceName": "Genel Muayene",
+    "price": 750.00,
+    "start": "2026-12-28T15:00:00",
+    "end": "2026-12-28T15:30:00",
+    "status": "Pending",
+    "statusText": "Bekliyor",
+    "statusReason": null
+  },
+  {
+    "id": 1013,
+    "petId": 7,
+    "petName": "Tarçın",
+    "veterinarianId": 1,
+    "veterinarianName": "İlker Hekim",
+    "serviceName": "Genel Muayene",
+    "price": 750.00,
+    "start": "2026-12-29T10:30:00",
+    "end": "2026-12-29T11:00:00",
+    "status": "Pending",
+    "statusText": "Bekliyor",
+    "statusReason": null
+  },
+  {
+    "id": 1014,
+    "petId": 7,
+    "petName": "Tarçın",
+    "veterinarianId": 1,
+    "veterinarianName": "İlker Hekim",
+    "serviceName": "Genel Muayene",
+    "price": 750.00,
+    "start": "2026-12-29T11:00:00",
+    "end": "2026-12-29T11:30:00",
+    "status": "Pending",
+    "statusText": "Bekliyor",
+    "statusReason": null
+  }
+]
+```
+
+**Hatalı ve yetkisiz istekler** (hepsi `isError: true`):
+
+| Çağrı | Mesaj |
+|-------|-------|
+| `randevu_olustur` aynı saat ikinci kez (`hekim_id` 1, `2026-12-29T10:30`) | Bu saat aralığında hekimin başka bir randevusu var. |
+| `randevu_olustur` hekimin vermediği hizmet (`Tıraş ve Bakım`, `hekim_id` 1) | Seçilen hekim bu hizmeti vermiyor. |
+| `uygun_saatler` yanlış tarih biçimi (`29.12.2026`) | Tarih yyyy-MM-dd biçiminde olmalıdır, örn. 2026-12-21. |
+| `asi_takvimi` başka bir üyenin anahtarıyla `Tarçın` | 'Tarçın' adında, erişebileceğiniz bir evcil hayvan bulunamadı. |
+| `randevu_olustur` başka bir üyenin anahtarıyla `Tarçın` | 'Tarçın' adında, randevu alabileceğiniz bir evcil hayvan bulunamadı. |
 
 ### Bağlanma
 
