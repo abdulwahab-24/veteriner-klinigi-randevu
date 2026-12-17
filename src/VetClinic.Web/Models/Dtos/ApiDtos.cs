@@ -23,18 +23,18 @@ public record RevenueReportDto(DateOnly From, DateOnly To, decimal TotalRevenue,
 
 public class CreateAppointmentRequest
 {
-    [Required] public int? PetId { get; set; }
-    [Required] public int? ServiceId { get; set; }
-    [Required] public int? VeterinarianId { get; set; }
+    [Required(ErrorMessage = "petId zorunludur.")] public int? PetId { get; set; }
+    [Required(ErrorMessage = "serviceId zorunludur.")] public int? ServiceId { get; set; }
+    [Required(ErrorMessage = "veterinarianId zorunludur.")] public int? VeterinarianId { get; set; }
 
     /// <summary>Local Turkey time, e.g. "2026-12-21T10:30".</summary>
-    [Required] public DateTime? Start { get; set; }
+    [Required(ErrorMessage = "start zorunludur (örn. 2026-12-21T10:30).")] public DateTime? Start { get; set; }
 
-    [StringLength(1000)] public string? Notes { get; set; }
+    [StringLength(1000, ErrorMessage = "notes en fazla 1000 karakter olabilir.")] public string? Notes { get; set; }
 }
 
 public class ChangeAppointmentStatusRequest
 {
-    [Required] public AppointmentStatus? Status { get; set; }
-    [StringLength(500)] public string? Reason { get; set; }
+    [Required(ErrorMessage = "status zorunludur (Approved, Rejected, Cancelled, Completed, NoShow).")] public AppointmentStatus? Status { get; set; }
+    [StringLength(500, ErrorMessage = "reason en fazla 500 karakter olabilir.")] public string? Reason { get; set; }
 }

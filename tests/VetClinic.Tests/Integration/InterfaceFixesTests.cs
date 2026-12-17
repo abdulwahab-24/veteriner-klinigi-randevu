@@ -90,6 +90,28 @@ public class InterfaceFixesTests(AuthorizationTestHost host)
     }
 
     [Fact]
+    public async Task Api_MissingFields_Return400_WithTurkishMessages()
+    {
+        using var api = host.CreateClient();
+        api.DefaultRequestHeaders.Authorization = new("Bearer", await host.CreateTokenAsync(host.MemberA));
+
+        var booking = await api.PostAsync("/api/appointments",
+            new StringContent($$"""{"petId":{{host.PetA.Id}}}""", Encoding.UTF8, "application/json"));
+        var status = await api.PostAsync($"/api/appointments/{host.UpcomingA.Id}/status",
+            new StringContent("{}", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, booking.StatusCode);
+        var bookingBody = await booking.Content.ReadAsStringAsync();
+        Assert.Contains("serviceId zorunludur.", bookingBody);
+        Assert.Contains("veterinarianId zorunludur.", bookingBody);
+        Assert.Contains("start zorunludur", bookingBody);
+        Assert.DoesNotContain("field is required", bookingBody);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status.StatusCode);
+        Assert.Contains("status zorunludur", await status.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task AccessDeniedPage_HasAMainHeading()
     {
         using var memberA = await host.SignInAsync(host.MemberA);
