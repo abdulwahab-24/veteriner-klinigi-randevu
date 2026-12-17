@@ -810,6 +810,7 @@ dotnet user-secrets set "AdminAccount:Password" "<ADMIN_SIFRESI>" --project src/
 
 # Veritabanını oluştur
 dotnet tool install --global dotnet-ef --version 10.0.16
+# (dotnet-ef daha eski bir sürümle zaten kuruluysa: dotnet tool update --global dotnet-ef --version 10.0.16)
 dotnet ef database update --project src/VetClinic.Web
 
 # Çalıştır
