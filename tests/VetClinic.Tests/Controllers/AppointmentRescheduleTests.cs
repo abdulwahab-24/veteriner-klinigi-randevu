@@ -91,6 +91,22 @@ public class AppointmentRescheduleTests(TestDatabase database) : IClassFixture<T
     }
 
     [Fact]
+    public async Task Reschedule_ToAPastDay_IsRefusedWithThePastTimeMessage_AndNothingChanges()
+    {
+        await using var db = database.CreateContext();
+        var (vet, service) = await VetWithServiceAsync(db);
+        var pet = await TestData.PetAsync(db, await TestData.OwnerAsync(db, "Ayşe"), "Pamuk");
+        var appointment = await TestData.AppointmentAsync(db, pet, vet, service, At(9));
+        var admin = await AdminAsync(db);
+
+        var error = await new AppointmentService(db).RescheduleAsync(admin, appointment.Id, vet.Id, DateTime.Today.AddDays(-3).AddHours(10));
+
+        Assert.Equal(AppointmentService.PastTimeMessage, error);
+        await using var check = database.CreateContext();
+        Assert.Equal(At(9), (await check.Appointments.SingleAsync(a => a.Id == appointment.Id)).StartDateTime);
+    }
+
+    [Fact]
     public async Task Reschedule_IntoAnotherAppointmentOfTheVet_IsRefused()
     {
         await using var db = database.CreateContext();

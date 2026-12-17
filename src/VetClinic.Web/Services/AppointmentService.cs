@@ -26,6 +26,8 @@ public class AppointmentService(VetClinicDbContext db)
     /// <summary>Appointments can be booked at most this many days ahead.</summary>
     public const int MaxDaysAhead = 90;
 
+    public const string PastTimeMessage = "Geçmiş bir saat için randevu alınamaz.";
+
     private static readonly AppointmentStatus[] BlockingStatuses = [AppointmentStatus.Pending, AppointmentStatus.Approved];
 
     /// <summary>Admin: all appointments. Veterinarian: his/her own. Member: those of his/her pets.</summary>
@@ -122,8 +124,8 @@ public class AppointmentService(VetClinicDbContext db)
         var end = start.AddMinutes(service.DurationMinutes);
         if (start.Minute % SlotStepMinutes != 0)
             return BookingResult.Fail($"Randevu saati {SlotStepMinutes} dakikalık aralıklarla seçilmelidir.");
-        if (!IsBookableDate(DateOnly.FromDateTime(start)))
-            return BookingResult.Fail($"Randevu bugünden itibaren en fazla {MaxDaysAhead} gün sonrası için alınabilir.");
+        if (DateError(DateOnly.FromDateTime(start)) is { } dateError)
+            return BookingResult.Fail(dateError);
 
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockAsync($"vet-{request.VeterinarianId}");
@@ -267,8 +269,8 @@ public class AppointmentService(VetClinicDbContext db)
         var end = start.AddMinutes(appointment.ServiceDurationMinutesSnapshot);
         if (start.Minute % SlotStepMinutes != 0)
             return $"Randevu saati {SlotStepMinutes} dakikalık aralıklarla seçilmelidir.";
-        if (!IsBookableDate(DateOnly.FromDateTime(start)))
-            return $"Randevu bugünden itibaren en fazla {MaxDaysAhead} gün sonrası için alınabilir.";
+        if (DateError(DateOnly.FromDateTime(start)) is { } dateError)
+            return dateError;
         if (start == appointment.StartDateTime && veterinarianId == appointment.VeterinarianId)
             return "Yeni saat mevcut randevu saati ile aynı.";
 
@@ -303,6 +305,17 @@ public class AppointmentService(VetClinicDbContext db)
     }
 
     // ----- Helpers -----
+
+    /// <summary>Why the day cannot be booked (in the past or too far ahead), or null when it can.</summary>
+    private static string? DateError(DateOnly date)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (date < today)
+            return PastTimeMessage;
+        if (date > today.AddDays(MaxDaysAhead))
+            return $"Randevu bugünden itibaren en fazla {MaxDaysAhead} gün sonrası için alınabilir.";
+        return null;
+    }
 
     private static bool IsBookableDate(DateOnly date)
     {
@@ -366,7 +379,7 @@ public class AppointmentService(VetClinicDbContext db)
     private static string? CheckSlot(DaySchedule day, DateTime start, DateTime end)
     {
         if (start <= DateTime.Now)
-            return "Geçmiş bir saat için randevu alınamaz.";
+            return PastTimeMessage;
 
         var from = TimeOnly.FromDateTime(start);
         var to = TimeOnly.FromDateTime(end);

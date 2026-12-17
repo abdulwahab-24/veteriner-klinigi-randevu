@@ -124,9 +124,14 @@ public class AppointmentServiceTests(TestDatabase database) : IClassFixture<Test
         var appointmentService = new AppointmentService(db);
 
         var past = await appointmentService.BookAsync(new BookingRequest(pet.Id, service.Id, vet.Id, DateTime.Today.AddDays(-7).AddHours(10), null), user.Id);
+        var tooFar = await appointmentService.BookAsync(new BookingRequest(pet.Id, service.Id, vet.Id,
+            DateTime.Today.AddDays(AppointmentService.MaxDaysAhead + 7).AddHours(10), null), user.Id);
         var notOffered = await appointmentService.BookAsync(new BookingRequest(pet.Id, otherService.Id, vet.Id, At(9), null), user.Id);
 
         Assert.False(past.Success);
+        Assert.Equal(AppointmentService.PastTimeMessage, past.Error); // a past day is not reported as "too far ahead"
+        Assert.False(tooFar.Success);
+        Assert.Contains($"en fazla {AppointmentService.MaxDaysAhead} gün", tooFar.Error);
         Assert.False(notOffered.Success);
         Assert.Contains("bu hizmeti vermiyor", notOffered.Error);
     }
