@@ -167,14 +167,43 @@ Model notları:
 
 ## 3. Ekran Görüntüleri
 
+Görüntüler çalışan uygulamadan, yalnızca örnek (demo) verilerle alınmıştır; gerçek kişisel bilgi, şifre veya erişim anahtarı içermez.
+
+### Herkese açık sayfalar
+
 | Ekran | Görüntü |
 |-------|---------|
 | Ana sayfa | ![Ana sayfa](docs/screenshots/ana-sayfa.png) |
+| Giriş | ![Giriş](docs/screenshots/giris.png) |
+| Kayıt ol | ![Kayıt ol](docs/screenshots/kayit.png) |
+
+### Yönetici (Admin)
+
+| Ekran | Görüntü |
+|-------|---------|
 | Yönetim paneli | ![Yönetim paneli](docs/screenshots/yonetim-paneli.png) |
-| Randevu alma (uygun saatler) | ![Randevu alma](docs/screenshots/randevu-al.png) |
-| Randevu detayı ve onay | ![Randevu detayı](docs/screenshots/randevu-detay.png) |
+| Veteriner hekimler | ![Veteriner hekimler](docs/screenshots/hekimler.png) |
 | Hekim çalışma saatleri ve izinler | ![Hekim detayı](docs/screenshots/hekim-detay.png) |
+| Hizmetler, süre ve ücretler | ![Hizmetler](docs/screenshots/hizmetler.png) |
+| Randevu listesi | ![Randevular](docs/screenshots/randevular.png) |
+| Klinik çalışma saatleri | ![Klinik çalışma saatleri](docs/screenshots/klinik-calisma-saatleri.png) |
+
+### Veteriner hekim
+
+| Ekran | Görüntü |
+|-------|---------|
+| Hekim paneli | ![Hekim paneli](docs/screenshots/hekim-paneli.png) |
+| Randevu detayı ve onay / ret | ![Randevu detayı](docs/screenshots/randevu-detay.png) |
+| Çalışma saatlerim | ![Çalışma saatlerim](docs/screenshots/calisma-saatlerim.png) |
+
+### Üye (hayvan sahibi)
+
+| Ekran | Görüntü |
+|-------|---------|
+| Üye paneli | ![Üye paneli](docs/screenshots/uye-paneli.png) |
+| Randevu alma (uygun saatler) | ![Randevu alma](docs/screenshots/randevu-al.png) |
 | Evcil hayvan, aşı takvimi ve muayene geçmişi | ![Evcil hayvan](docs/screenshots/evcil-hayvan.png) |
+| Profilim | ![Profilim](docs/screenshots/profilim.png) |
 | Mobil görünüm | ![Mobil](docs/screenshots/mobil.png) |
 
 ## 4. REST API
