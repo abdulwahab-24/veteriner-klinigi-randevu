@@ -12,6 +12,7 @@ using VetClinic.Web.Data;
 using VetClinic.Web.Infrastructure;
 using VetClinic.Web.Models.Dtos;
 using VetClinic.Web.Services;
+using VetClinic.Web.Services.Assistant;
 
 namespace VetClinic.Web.Mcp;
 
@@ -28,7 +29,9 @@ public class VetClinicMcpTools(
     CurrentUserService currentUserService,
     PetService petService,
     VaccinationService vaccinationService,
-    AppointmentService appointmentService)
+    AppointmentService appointmentService,
+    BookingConfirmation booking,
+    ConfirmationStore confirmations)
 {
     // ----- Tool definitions (name, description, parameters). The work is done in the *Core methods. -----
 
@@ -53,14 +56,15 @@ public class VetClinicMcpTools(
         RunAsync(RandevularimCore);
 
     [McpServerTool(Name = "randevu_olustur", Title = "Randevu oluştur", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Evcil hayvan için 'Bekliyor' durumunda yeni bir randevu talebi oluşturur. Önce 'uygun_saatler' ile boş bir saat ve hekim seçilmelidir. Hekim onaylayınca randevu kesinleşir.")]
+    [Description("İlk çağrı yalnızca özet ve onay kodu verir. Özeti kullanıcıya gösterin. Yalnızca açık onayından sonra aynı parametreler ve onay kodu ile tekrar çağırın. Talep Bekliyor durumunda kaydedilir.")]
     public Task<CallToolResult> RandevuOlustur(
         [Description("Evcil hayvanın adı (kullanıcının kendi hayvanı)")] string hayvan_adi,
         [Description("Hizmet adı, örn. 'Genel Muayene'")] string hizmet,
         [Description("Hekimin numarası (uygun_saatler sonucundaki veterinarianId)")] int hekim_id,
         [Description("Başlangıç zamanı, yyyy-MM-ddTHH:mm biçiminde Türkiye saati, örn. 2026-12-21T10:30")] string baslangic,
-        [Description("İsteğe bağlı not veya şikayet")] string? notlar = null) =>
-        RunAsync(() => RandevuOlusturCore(hayvan_adi, hizmet, hekim_id, baslangic, notlar));
+        [Description("İsteğe bağlı not veya şikayet")] string? notlar = null,
+        [Description("İlk çağrıda boş bırakın. Açık kullanıcı onayından sonra gelen tek kullanımlık kod.")] string? onay = null) =>
+        RunAsync(() => RandevuOlusturCore(hayvan_adi, hizmet, hekim_id, baslangic, notlar, onay));
 
     // ----- Tool implementations -----
 
@@ -111,7 +115,7 @@ public class VetClinicMcpTools(
             .ToList();
     }
 
-    private async Task<AppointmentDto> RandevuOlusturCore(string hayvan_adi, string hizmet, int hekim_id, string baslangic, string? notlar)
+    private async Task<object> RandevuOlusturCore(string hayvan_adi, string hizmet, int hekim_id, string baslangic, string? notlar, string? onay)
     {
         var user = await GetUserAsync();
         if (!user.IsAdmin && !user.IsMember)
@@ -123,8 +127,20 @@ public class VetClinicMcpTools(
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
             throw new McpException("Başlangıç zamanı yyyy-MM-ddTHH:mm biçiminde olmalıdır, örn. 2026-12-21T10:30.");
 
-        var result = await appointmentService.BookAsync(
-            new BookingRequest(petId, service.Id, hekim_id, start, notlar), user.UserId);
+        if (notlar?.Length > 1000) throw new McpException("Not en fazla 1000 karakter olabilir.");
+        if (string.IsNullOrEmpty(onay))
+        {
+            var offer = await booking.PreviewAsync(user, petId, service.Id, hekim_id, start, notlar);
+            if (offer == null) throw new McpException("Bu saat uygun değil. Lütfen uygun_saatler ile tekrar kontrol edin.");
+            return new { confirmationRequired = true, summary = offer.Summary, notes = notlar,
+                onay = confirmations.Issue(user.UserId, "mcp", offer) };
+        }
+        if (!Guid.TryParse(onay, out var key) ||
+            confirmations.Take(user.UserId, "mcp", key) is not { } pending ||
+            pending.PetId != petId || pending.ServiceId != service.Id || pending.VetId != hekim_id ||
+            pending.Start != start || pending.Notes != notlar)
+            throw new McpException("Onay geçersiz veya süresi doldu. Yeniden özet isteyin.");
+        var result = await booking.CommitAsync(user, pending);
         if (!result.Success)
             throw new McpException(result.Error!);
 

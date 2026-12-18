@@ -27,6 +27,10 @@
         <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/css/records.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+        @if (User.IsInRole(AppRoles.Member))
+        {
+            <link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
+        }
     }
     else
     {
@@ -145,6 +149,11 @@
     }
 
     <partial name="_Notifications" />
+    @if (signedIn && User.IsInRole(AppRoles.Member) && !User.IsInRole(AppRoles.Admin) && !User.IsInRole(AppRoles.Veterinarian))
+    {
+        <partial name="_Assistant" />
+        <script src="~/js/assistant.js" asp-append-version="true" defer></script>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,0 +1,37 @@
+<aside id="vc-ai" data-send="@Url.Action("Send", "Assistant")" data-status="@Url.Action("Status", "Assistant")">
+    @Html.AntiForgeryToken()
+    <button type="button" id="ai-launch" aria-haspopup="dialog" aria-controls="ai-panel" aria-expanded="false" aria-label="VetClinic AI Assistant">
+        <i class="bi bi-chat-heart" aria-hidden="true"></i><span>VetClinic AI</span>
+    </button>
+    <dialog id="ai-panel" aria-labelledby="ai-title">
+        <header>
+            <i class="bi bi-chat-heart" aria-hidden="true"></i>
+            <div><strong id="ai-title">VetClinic AI Assistant</strong>
+                <small id="ai-status" role="status">Bağlantı kontrol ediliyor…</small>
+            </div>
+            <button type="button" id="ai-clear" title="Sohbeti temizle" aria-label="Sohbeti temizle"><i class="bi bi-trash"></i></button>
+            <button type="button" id="ai-close" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
+        </header>
+        <section id="ai-feed" aria-label="Sohbet">
+            <div id="ai-welcome">
+                <p>Merhaba! Ben VetClinic AI Asistanı. Evcil hayvanınızın aşı takvimini öğrenebilir, uygun saatleri kontrol edebilir veya randevu talep edebilirsiniz.</p>
+                <div id="ai-ideas">
+                    <button type="button"><i class="bi bi-shield-check"></i>Aşı takvimimi göster.</button>
+                    <button type="button"><i class="bi bi-calendar2-week"></i>Yaklaşan randevularımı göster.</button>
+                    <button type="button"><i class="bi bi-clock"></i>Veterinerlerin uygun saatlerini bul.</button>
+                    <button type="button"><i class="bi bi-calendar-plus"></i>Yeni randevu oluştur.</button>
+                    <button type="button"><i class="bi bi-heart-pulse"></i>Evcil hayvanımın sağlık geçmişini göster.</button>
+                </div>
+            </div>
+            <div id="ai-log" role="log" aria-live="polite"></div>
+            <div id="ai-typing" role="status" hidden><span class="spinner-border spinner-border-sm"></span> Yanıt hazırlanıyor…</div>
+        </section>
+        <footer>
+            <form id="ai-compose">
+                <textarea id="ai-input" aria-label="Mesaj" placeholder="Nasıl yardımcı olabilirim?" dir="auto" rows="2" maxlength="700" required></textarea>
+                <button aria-label="Gönder" type="submit"><i class="bi bi-send-fill"></i></button>
+            </form>
+            <small>Yerel yapay zekâ · Kayıtlarınızı kartlardan kontrol edin.</small>
+        </footer>
+    </dialog>
+</aside>

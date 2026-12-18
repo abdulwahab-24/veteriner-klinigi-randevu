@@ -187,10 +187,18 @@ public class McpToolsIntegrationTests(McpTestHost host) : IClassFixture<McpTestH
         var pet = await PetAsync(owner, "Pamuk");
         await using var client = await host.ConnectAsync(token);
 
-        var created = Json(await CallAsync(client, "randevu_olustur", new
+        var preview = Json(await CallAsync(client, "randevu_olustur", new
         {
             hayvan_adi = "Pamuk", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(10, 30), notlar = "Öksürük"
         }));
+        Assert.True(preview.GetProperty("confirmationRequired").GetBoolean());
+        var confirmed = new
+        {
+            hayvan_adi = "Pamuk", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(10, 30),
+            notlar = "Öksürük", onay = preview.GetProperty("onay").GetString()
+        };
+        var created = Json(await CallAsync(client, "randevu_olustur", confirmed));
+        Assert.True((await CallAsync(client, "randevu_olustur", confirmed)).IsError);
         var id = created.GetProperty("id").GetInt32();
 
         // The row is really in SQL Server (read with a fresh context, not the one the request used).
@@ -230,11 +238,12 @@ public class McpToolsIntegrationTests(McpTestHost host) : IClassFixture<McpTestH
         await using var clientA = await host.ConnectAsync(tokenA);
         await using var clientB = await host.ConnectAsync(tokenB);
 
-        Json(await CallAsync(clientA, "randevu_olustur", new { hayvan_adi = "Tekir", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(11) }));
+        var preview = Json(await CallAsync(clientA, "randevu_olustur", new { hayvan_adi = "Tekir", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(11) }));
+        Json(await CallAsync(clientA, "randevu_olustur", new { hayvan_adi = "Tekir", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(11), onay = preview.GetProperty("onay").GetString() }));
         var second = await CallAsync(clientB, "randevu_olustur", new { hayvan_adi = "Duman", hizmet = service.Name, hekim_id = vet.Id, baslangic = At(11, 15) });
 
         Assert.True(second.IsError);
-        Assert.Contains("hekimin başka bir randevusu var", Text(second));
+        Assert.Contains("uygun değil", Text(second));
         await using var db = host.Database.CreateContext();
         Assert.Equal(1, await db.Appointments.CountAsync(a => a.VeterinarianId == vet.Id));
     }

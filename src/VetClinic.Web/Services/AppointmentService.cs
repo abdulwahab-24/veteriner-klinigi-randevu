@@ -104,7 +104,8 @@ public class AppointmentService(VetClinicDbContext db)
     /// the same veterinarian or pet waits until the first one has committed and then sees its
     /// appointment in the overlap check, so overlapping intervals can never both be saved.
     /// </summary>
-    public async Task<BookingResult> BookAsync(BookingRequest request, string userId)
+    public async Task<BookingResult> BookAsync(BookingRequest request, string userId,
+        Assistant.Offer? confirmed = null, int? requiredOwnerId = null)
     {
         var pet = await db.Pets.FirstOrDefaultAsync(p => p.Id == request.PetId);
         if (pet == null || !pet.IsActive)
@@ -121,15 +122,28 @@ public class AppointmentService(VetClinicDbContext db)
 
         var start = new DateTime(request.Start.Year, request.Start.Month, request.Start.Day,
                                  request.Start.Hour, request.Start.Minute, 0, DateTimeKind.Unspecified);
+        if (DateError(DateOnly.FromDateTime(start)) is { } dateError)
+            return BookingResult.Fail(dateError);
         var end = start.AddMinutes(service.DurationMinutes);
         if (start.Minute % SlotStepMinutes != 0)
             return BookingResult.Fail($"Randevu saati {SlotStepMinutes} dakikalık aralıklarla seçilmelidir.");
-        if (DateError(DateOnly.FromDateTime(start)) is { } dateError)
-            return BookingResult.Fail(dateError);
-
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockAsync($"vet-{request.VeterinarianId}");
         await LockAsync($"pet-{request.PetId}");
+
+        if (confirmed != null)
+        {
+            // Compare fresh values after taking the booking locks, bypassing tracked entities.
+            if (!await db.Pets.AnyAsync(p => p.Id == request.PetId && p.IsActive && p.Name == confirmed.Pet &&
+                    (requiredOwnerId == null || p.OwnerId == requiredOwnerId)) ||
+                !await db.ClinicServices.AnyAsync(s => s.Id == request.ServiceId && s.IsActive &&
+                    s.Name == confirmed.Service && s.Price == confirmed.Price && s.DurationMinutes == confirmed.Minutes) ||
+                !await db.Veterinarians.AnyAsync(v => v.Id == request.VeterinarianId && v.IsActive &&
+                    v.FirstName + " " + v.LastName == confirmed.Vet) ||
+                !await OffersServiceAsync(request.VeterinarianId, request.ServiceId) ||
+                service.Price != confirmed.Price || service.DurationMinutes != confirmed.Minutes)
+                return BookingResult.Fail("Randevu bilgileri değişti. Lütfen yeniden saat seçin.");
+        }
 
         // Checked again after the locks: now nobody else can book this vet or pet until we commit.
         var day = await LoadDayAsync(request.VeterinarianId, DateOnly.FromDateTime(start), request.PetId);

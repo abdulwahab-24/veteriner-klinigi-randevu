@@ -20,7 +20,7 @@ Bu proje, bir veteriner kliniğinin hayvan sahiplerini, evcil hayvanları, veter
 | Rol | Yapabildikleri |
 |-----|----------------|
 | **Admin** (Yönetici) | Hayvan sahipleri, evcil hayvanlar, hekimler, hizmetler, uzmanlık alanları ve klinik çalışma saatlerini yönetir; hekim hesaplarını oluşturur; tüm randevuları ve gelir raporunu görür. |
-| **Veterinarian** (Hekim) | Kendisine gelen randevu taleplerini onaylar veya reddeder, muayene kaydı (şikayet, tanı, tedavi, reçete) ve aşı kaydı yazar, yalnızca kendi hastalarını görür. |
+| **Veterinarian** (Hekim) | Kendi çalışma saatlerini ve izinlerini yönetir, kendisine gelen randevu taleplerini onaylar veya reddeder, muayene ve aşı kaydı yazar, yalnızca kendi hastalarını görür. |
 | **Member** (Hayvan sahibi) | Kayıt olur, evcil hayvanlarını ekler, uygun saatleri görüp randevu talebi oluşturur, randevu durumunu, aşı takvimini ve muayene geçmişini takip eder. |
 
 ### Öne çıkan özellikler
@@ -475,11 +475,57 @@ Cevap: `201 Created`, `Location: http://localhost:5081/api/appointments/1012`
 
 > Windows'ta Türkçe karakter içeren gövdeyi `curl -d '...'` ile göndermek, komut satırının kodlaması yüzünden geçersiz JSON'a (400) yol açabilir; gövdeyi UTF-8 bir dosyaya yazıp `--data-binary @istek.json` ile gönderin.
 
+## AI Assistant and MCP Integration
+
+Üyenin web sohbeti ve dış MCP istemcileri aynı klinik hizmetlerine erişir. Dil modelini yalnızca web sohbeti için yerelde çalıştırmak gerekir. MCP sunucusu web sohbeti kapalıyken de çalışır.
+
+### Web asistanını çalıştırma
+
+1. Aşağıdaki kurulum bölümüne göre .NET 10 uygulamasını ve mevcut veritabanını hazırlayın. Asistan için ek migration gerekmez.
+2. Bu bilgisayarda taşınabilir llama.cpp ve Qwen3-4B-Instruct-2507 Q4_K_M modeli proje dışında, `D:\VetClinic-LocalAI` altındadır. Aşağıdaki komutu model henüz çalışmıyorsa ayrı bir PowerShell penceresinde başlatın. Başka makinelerde [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) ve [GGUF modelini](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) temin edip yolları uyarlayın. CPU için `-ngl 0` kullanılabilir.
+
+```powershell
+Set-Location D:\VetClinic-LocalAI
+.\runtime\llama-server.exe -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --alias vetclinic --host 127.0.0.1 --port 8091 -ngl 99 -c 4096 -np 1 --no-webui --log-disable
+```
+
+3. Proje kökünde `dotnet run --project src/VetClinic.Web` komutunu çalıştırın. Üye olarak giriş yapın ve sağ alttan **VetClinic AI** düğmesini açın. Enter gönderir, Shift+Enter yeni satır ekler, Esc pencereyi kapatır. Temizleme eylemi mevcut seçimi de kaldırır.
+4. Varsayılan `Assistant__BaseUrl` değeri `http://127.0.0.1:8091/v1/`, `Assistant__Model` değeri `vetclinic`. Farklı bir yerel sağlayıcı için bu ortam değişkenlerini uygulamayı başlatmadan önce ayarlayın. Sağlayıcının models, chat/completions ve JSON Schema çıktılarını desteklemesi gerekir. Model hazır değilse asistan çevrimdışı görünür. Ücretli veya uzak API etkinleştirilmez.
+
+### Mimari ve güvenlik
+
+- `AssistantController` yalnızca üye oturumlarını kabul eder. Sunucu kimliği Identity üzerinden çözer. İstekler antiforgery ile korunur ve kullanıcı başına dakikada 24 istekle sınırlıdır. Mesaj sınırı 700 karakterdir.
+- `IAssistantModel` değiştirilebilir sağlayıcı arayüzüdür. `LocalModel` yalnızca geri döngü adreslerine bağlanır. Mesaj, önceki sınırlı araç parametreleri ve özet sonuçlar yerel modele gider. Klinik kayıtların tamamı, erişim kodları ve anahtarlar modele aktarılmaz. Metin alanına gizli bilgi yazmayın.
+- `AssistantService` modelin seçtiği işlemi izin verilen araçlarla sınırlar. Hayvan listesi, aşılar, muayene geçmişi, yaklaşan randevular, müsait hekimler ve saatler gerçek kayıtlardan gelir. Yanıtın giriş cümlesini model doğrulanmış seçeneklerden seçer. Tarih, fiyat ve durum kartlarını sunucu üretir. İstemci metni HTML olarak yorumlamaz.
+- `PetService`, `VaccinationService`, `AppointmentService` ve `CurrentUserService` erişim ve randevu kurallarını paylaşır. Model SQL, dosya, kabuk, yönetim, iptal veya erteleme işlemi çalıştıramaz. Admin ve hekim web sohbeti kullanmaz.
+- Sohbet sayfada kalır. Sunucu, son araç parametrelerini ve seçenekleri hesap ve sohbet kimliğiyle en çok 15 dakika bellekte tutar. Seçimler ve onaylar en çok 5 dakika geçerlidir. Yeniden başlatma bu durumu siler. Birden çok sunucuya geçilirse atomik, paylaşımlı bir onay deposu gerekir.
+
+### Kullanım ve onay
+
+“Pamuk'un bir sonraki aşısı ne zaman?”, “Yaklaşan randevularımı göster.” ve “21 Aralık'ta genel muayene için hangi veterinerler müsait?” örneklerini kendi hayvanınız ve geçerli tarihlerle deneyin. “Pamuk için yarın saat 10'da randevu almak istiyorum.” sorusunda hizmet eksikse asistan hizmeti sorar. Dolu saatlerde alternatifler gösterilir.
+
+Web sohbetinde bir saat seçilince hayvan, hizmet, hekim, tarih, saat, süre, ücret ve Bekliyor durumu gösterilir. Mesajla “evet” yazmak kayıt oluşturmaz. **Talebi onayla** düğmesi ayrı bir sunucu isteği gönderir. `ConfirmationStore` tek kullanımlık onayı kullanıcıya ve kanala bağlar. `BookingConfirmation` yetkiyi ve `AppointmentService.BookAsync` randevu koşullarını yeniden kontrol eder.
+
+Dış istemcide Streamable HTTP ile uygulamanın `/mcp` adresine bağlanın. Üyenin erişim anahtarını istemcinin gizli başlık ayarlarında Bearer olarak kullanın. `initialize`, `notifications/initialized`, `tools/list` ve `tools/call` sırasını izleyin. Dört aracın şemaları aşağıdadır. **Yazma sözleşmesi değişti.** İlk `randevu_olustur` çağrısı kayıt oluşturmaz. `confirmationRequired`, `summary`, `notes` ve tek kullanımlık `onay` döner. İstemci özeti kullanıcıya göstermeli ve açık onay almalıdır. Otomatik araç onayını kapatın. Aynı parametrelerle yalnızca onay sonrasında `onay` alanını ekleyip tekrar çağırın. Sunucu kodun sahibi, süresi, kanal ve parametreleri doğrular. Dış istemcinin insan onayını nasıl aldığı sunucu tarafından görülemez.
+
+### Canlı doğrulama ve ekran görüntüleri
+
+18.12.2026 tarihinde geçici test üyeleriyle Chromium, yerel Qwen modeli ve ayrı bir MCP TypeScript SDK istemcisi kullanıldı. SDK ekranları gerçek protokol sonuçlarını gösterir. 17 Aralık tarihli Inspector örnekleri önceki sürüme aittir. Test sırasında oluşturulan kayıt kimlikleri örnektir.
+
+| Web sohbeti | Sonuç |
+|---|---|
+| [Asistan düğmesi](docs/screenshots/assistant/shot-button.png) | [Açık sohbet](docs/screenshots/assistant/shot-open.png) · [Mobil](docs/screenshots/assistant/shot-mobile.png) |
+| [Aşı takvimi](docs/screenshots/assistant/shot-vaccine.png) | [Müsait hekim ve saatler](docs/screenshots/assistant/shot-slots.png) |
+| [Randevu özeti](docs/screenshots/assistant/shot-confirmation.png) | [Başarılı talep](docs/screenshots/assistant/shot-booked.png) · [Yaklaşan randevular](docs/screenshots/assistant/shot-upcoming.png) |
+| [MCP araç listesi](docs/screenshots/assistant/mcp-list.png) | [MCP araç sonucu](docs/screenshots/assistant/mcp-execution.png) |
+
+Veritabanı oluşturmayan asistan testleri için `dotnet test --filter FullyQualifiedName~AssistantSecurityTests` kullanın. Canlı doğrulamada iki ayrı üyeyle diğer hesabın hayvanı ve onayını deneyin. Onay öncesi kayıt olmadığını, ilk onayda tek bir Bekliyor satırı oluştuğunu ve tekrar gönderimin reddedildiğini kontrol edin. MCP için eksik, hatalı, iptal edilmiş ve süresi dolmuş anahtarlarda HTTP 401 beklenir.
+
 ## 5. Yapay Zekâ Entegrasyonu (MCP Sunucusu)
 
 Uygulama, `/mcp` adresinde bir **Model Context Protocol (MCP)** sunucusu sunar. MCP, yapay zekâ asistanlarının dış sistemlerdeki araçları standart bir protokolle (JSON-RPC 2.0) çağırmasını sağlar. Böylece MCP destekleyen herhangi bir yapay zekâ asistanı, kullanıcı adına uygun saatleri sorgulayabilir, aşı takvimini okuyabilir ve randevu talebi oluşturabilir.
 
-- Projede **ücretli bir yapay zekâ API'si veya gömülü bir sohbet botu yoktur.** Uygulama yalnızca araçları sunar; dil modelini, kullanıcının kendi seçtiği MCP istemcisi çalıştırır.
+- Web asistanı yerel modeli kullanır. Harici MCP istemcisi ise kendi modelini seçebilir.
 - Taşıma: **Streamable HTTP**, durumsuz (stateless). Her istek kendi erişim anahtarını taşır.
 - Sunucu bilgisi: `veteriner-klinigi` sürüm `1.0.0`. Araçlar: `src/VetClinic.Web/Mcp/VetClinicMcpTools.cs`.
 
@@ -510,7 +556,7 @@ MCP araçları iş kuralı içermez; web sayfaları ve REST API ile **aynı serv
 | `uygun_saatler` | Okuma | `hizmet`, `tarih` (yyyy-MM-dd), isteğe bağlı `hekim`, `hayvan_adi` | Hizmeti veren hekimleri ve o gündeki boş saatlerini listeler. `hayvan_adi` verilirse hayvanın başka randevusuyla çakışan saatler de çıkarılır. Hekim adı Türkçe harflere duyarlıdır (`ilker` → `İlker`). |
 | `asi_takvimi` | Okuma | `hayvan_adi` | Aşı geçmişi, yaklaşan dozlar (kalan gün ile) ve geciken dozlar. |
 | `randevularim` | Okuma | — | Kullanıcının bugünden itibaren randevuları ve durumları. |
-| `randevu_olustur` | **Yazma** | `hayvan_adi`, `hizmet`, `hekim_id`, `baslangic` (yyyy-MM-ddTHH:mm), isteğe bağlı `notlar` | `Bekliyor` durumunda randevu talebi oluşturur ve veritabanına kaydeder. Hekim onaylayınca kesinleşir. |
+| `randevu_olustur` | **Yazma** | `hayvan_adi`, `hizmet`, `hekim_id`, `baslangic` (yyyy-MM-ddTHH:mm), isteğe bağlı `notlar`, ikinci çağrıda `onay` | Önce özet döner. Kullanıcı onayıyla ikinci çağrıda Bekliyor durumunda kaydeder. |
 
 Okuma araçları MCP'de `readOnlyHint` ile işaretlidir; böylece istemci yazma işleminden önce kullanıcıdan onay isteyebilir. Hatalı istekler (yanlış tarih biçimi, dolu saat, bulunamayan hayvan, yetkisiz işlem) Türkçe açıklamalı MCP hata sonucu (`isError: true`) olarak döner; asistan bu mesajı kullanıcıya aktarabilir.
 
@@ -521,6 +567,7 @@ Kullanıcı asistana *"Pamuk için 21 Aralık'ta İlker Hekim'den genel muayene 
 1. `uygun_saatler` → `{"hizmet": "Genel Muayene", "tarih": "2026-12-21", "hekim": "ilker", "hayvan_adi": "Pamuk"}`
 2. Kullanıcıya boş saatleri sunar, kullanıcı 10:00'ı seçer.
 3. `randevu_olustur` → `{"hayvan_adi": "Pamuk", "hizmet": "Genel Muayene", "hekim_id": 1, "baslangic": "2026-12-21T10:00"}`
+4. Özeti gösterin. Kullanıcı onaylarsa aynı çağrıyı dönen `onay` alanıyla yineleyin.
 
 Örnek yanıt:
 
@@ -529,15 +576,15 @@ Kullanıcı asistana *"Pamuk için 21 Aralık'ta İlker Hekim'den genel muayene 
  "price":750.00,"start":"2026-12-21T10:00:00","end":"2026-12-21T10:30:00","status":"Pending","statusText":"Bekliyor","statusReason":null}
 ```
 
-Aynı saat ikinci kez istenirse: `isError: true` — *"Bu saat aralığında hekimin başka bir randevusu var."*
+Aynı onay kodu tekrar kullanılırsa veya saat doluysa `isError: true` döner.
 
-### MCP istemcisinden gerçek çağrı
+### MCP istemcisinden gerçek çağrı (17 Aralık, iki aşamalı onaydan önce)
 
 MCP Inspector 0.22.0 ile uygulamaya bağlanılıp `randevu_olustur` aracı çağrılmıştır: taşıma *Streamable HTTP*, adres `http://localhost:5081/mcp`, sunucu `veteriner-klinigi 1.0.0`, dört araç listelenmiş, araç başarıyla çalışmış ve `Bekliyor` durumunda bir randevu oluşturmuştur. `Authorization` başlığındaki anahtar gizlidir; görüntü ayrı bir test veritabanındaki örnek üye ile alınmıştır.
 
 ![MCP Inspector ile randevu_olustur çağrısı](docs/screenshots/mcp-istemci.png)
 
-### Gerçek araç çağrıları
+### Gerçek araç çağrıları (17 Aralık, eski sürüm)
 
 Aşağıdaki girdiler ve çıktılar çalışan uygulamadan, MCP Inspector 0.22.0 (CLI) ile örnek üye Selin Kara'nın anahtarı kullanılarak 17.12.2026'da alınmıştır. Çıktılar sunucunun döndürdüğü metnin aynısıdır (yalnızca okunabilirlik için girintilenmiştir).
 

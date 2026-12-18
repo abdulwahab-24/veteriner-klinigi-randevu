@@ -13,6 +13,9 @@ using VetClinic.Web.Mcp;
 using Microsoft.AspNetCore.Authorization;
 using VetClinic.Web.Models.Entities;
 using VetClinic.Web.Services;
+using VetClinic.Web.Services.Assistant;
+using System.Threading.RateLimiting;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +67,25 @@ builder.Services.AddSingleton(new PetPhotoStore(Path.Combine(builder.Environment
 builder.Services.AddScoped<VaccinationService>();
 builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<AccessTokenService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ConfirmationStore>();
+builder.Services.AddScoped<BookingConfirmation>();
+builder.Services.AddScoped<AssistantService>();
+builder.Services.AddHttpClient<IAssistantModel, LocalModel>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+    client.MaxResponseContentBufferSize = 65536;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("assistant", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 24, Window = TimeSpan.FromMinutes(1) }));
+});
 
 // REST API and MCP use personal access tokens ("Authorization: Bearer vc_..."), not the login cookie.
 builder.Services.AddAuthentication()
@@ -135,6 +157,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

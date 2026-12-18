@@ -18,4 +18,7 @@ public record BookingResult(bool Success, int? AppointmentId, string? Error)
 
 public record AppointmentDto(
     int Id, int PetId, string PetName, int VeterinarianId, string VeterinarianName,
-    string ServiceName, decimal Price, DateTime Start, DateTime End, string Status, string StatusText, string? StatusReason);
+    string ServiceName, decimal Price, DateTime Start, DateTime End, string Status, string StatusText, string? StatusReason)
+{
+    public int DurationMinutes => (int)(End - Start).TotalMinutes;
+}

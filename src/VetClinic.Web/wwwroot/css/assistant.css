@@ -1,0 +1,60 @@
+#vc-ai { --ai-brand: var(--vc-teal-600); font-size: .92rem; color: var(--vc-text); }
+#vc-ai button { color: inherit; border: 0; background: transparent; border-radius: 12px; padding: .55rem .75rem; line-height: 1.35; }
+#vc-ai button:focus-visible { outline: 3px solid var(--vc-teal-500); outline-offset: 2px; }
+#vc-ai button:disabled { opacity: .6; cursor: default; }
+#vc-ai #ai-launch, #vc-ai .ai-yes, #ai-compose button {
+    color: white; background: var(--ai-brand); font-weight: 650;
+}
+#vc-ai #ai-launch {
+    position: fixed; z-index: 1025; bottom: max(1rem, env(safe-area-inset-bottom)); right: 1.25rem;
+    display: flex; gap: .55rem; align-items: center; padding: .75rem 1.15rem;
+    border-radius: 2rem; box-shadow: var(--vc-shadow-raised); transition: transform .18s;
+}
+#ai-launch i { font-size: 1.25rem; }
+#ai-launch:hover { transform: translateY(-3px); }
+#vc-ai #ai-launch[aria-expanded=true] { visibility: hidden; }
+#ai-panel {
+    position: fixed; inset: auto 1rem 1rem auto; margin: 0; padding: 0; color: inherit;
+    width: min(420px, 100vw - 2rem); height: min(670px, 100dvh - 2rem);
+    max-width: none; max-height: none; border: 1px solid var(--vc-border); border-radius: 22px;
+    box-shadow: 0 16px 65px #072b2b38; background: white; overflow: hidden;
+}
+#ai-panel[open] { display: flex; flex-direction: column; animation: ai-in .18s ease-out; }
+#ai-panel.closing { animation: ai-out .15s ease-in forwards; }
+#ai-panel::backdrop { background: #072b2b18; }
+@keyframes ai-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ai-out { to { opacity: 0; transform: translateY(14px); } }
+#ai-panel header { display: flex; align-items: center; padding: 1rem; color: white; background: var(--vc-teal-900); }
+#ai-panel header > i { font-size: 1.55rem; margin-right: .8rem; color: var(--vc-teal-200); }
+#ai-panel header div { flex: 1; }
+#ai-panel header small { display: block; color: var(--vc-teal-100); }
+#ai-panel header button:hover { background: var(--vc-teal-700); }
+#ai-panel header button:focus-visible { outline-color: white; }
+#ai-status.ready::before { content: '● '; color: #89e0b3; }
+#ai-feed { padding: 1.1rem; background: var(--vc-teal-50); overflow: auto; flex: 1; overscroll-behavior: contain; }
+#ai-feed p { margin: .25rem 0 .8rem; white-space: pre-line; overflow-wrap: anywhere; }
+#ai-ideas { display: grid; gap: .5rem; }
+#ai-ideas button, #ai-feed article { text-align: start; background: white; border: 1px solid var(--vc-border); padding: .75rem; }
+#ai-ideas i { margin-right: .5rem; color: var(--ai-brand); }
+#ai-feed .ai-me { margin-left: auto; max-width: 88%; width: fit-content; background: var(--ai-brand); color: white; padding: .65rem .9rem; border-radius: 16px 16px 3px 16px; }
+#ai-feed article { border-radius: 14px; margin: .6rem 0; overflow-wrap: anywhere; }
+#ai-feed article p { margin: .3rem 0; }
+#ai-feed strong { color: var(--vc-teal-800); display: block; }
+#ai-feed .ai-slots { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .6rem; }
+#ai-feed .ai-slots button { background: var(--vc-teal-50); color: var(--vc-teal-800); font-weight: 600; border: 1px solid var(--vc-teal-200); }
+#ai-feed .ai-slots button:enabled:hover, #ai-ideas button:hover { background: var(--vc-teal-100); }
+#ai-typing, #ai-panel footer small { color: var(--vc-text-2); }
+#ai-panel footer { padding: .85rem; }
+#ai-panel footer small { display: block; text-align: center; margin-top: .5rem; font-size: .75rem; }
+#ai-compose { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--vc-border-strong); padding: .4rem; border-radius: 16px; }
+#ai-compose:focus-within { box-shadow: 0 0 0 2px var(--vc-teal-200); }
+#ai-input { flex: 1; resize: none; border: 0; outline: none; padding: .25rem; min-width: 0; font-size: 1rem; }
+#ai-compose button { width: 44px; height: 44px; }
+body:has(#vc-ai) { padding-bottom: 5rem; }
+@media (max-width: 575px) {
+    #vc-ai #ai-launch { right: .75rem; padding: .85rem; }
+    #ai-launch span { display: none; }
+    #ai-panel { inset: auto .4rem max(.4rem, env(safe-area-inset-bottom)) auto; width: calc(100vw - .8rem); height: min(670px, 100dvh - 1.5rem); }
+    #ai-panel header { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { #ai-panel[open] { animation: none; } }
