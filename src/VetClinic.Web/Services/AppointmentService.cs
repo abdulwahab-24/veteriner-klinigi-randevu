@@ -50,7 +50,7 @@ public class AppointmentService(VetClinicDbContext db)
     public async Task<List<TimeSlotDto>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int? petId = null,
                                                                 int? excludeAppointmentId = null)
     {
-        var service = await db.ClinicServices.FirstOrDefaultAsync(s => s.Id == serviceId && s.IsActive);
+        var service = await db.ClinicServices.AsNoTracking().FirstOrDefaultAsync(s => s.Id == serviceId && s.IsActive);
         if (service == null || !await OffersServiceAsync(veterinarianId, serviceId) || !IsBookableDate(date))
             return [];
 
@@ -74,7 +74,7 @@ public class AppointmentService(VetClinicDbContext db)
     public async Task<List<AvailableVeterinarianDto>> GetAvailableVeterinariansAsync(int serviceId, DateOnly date, int? petId = null,
                                                                                     int? excludeAppointmentId = null)
     {
-        var vets = await db.Veterinarians
+        var vets = await db.Veterinarians.AsNoTracking()
             .Where(v => v.IsActive && v.Services.Any(s => s.ServiceId == serviceId && s.IsActive))
             .OrderBy(v => v.FirstName).ThenBy(v => v.LastName)
             .Select(v => new
@@ -348,10 +348,11 @@ public class AppointmentService(VetClinicDbContext db)
         var dayEnd = dayStart.AddDays(1);
         var schedule = new DaySchedule();
 
-        var clinic = await db.ClinicWorkingHours.FirstOrDefaultAsync(h => h.DayOfWeek == date.DayOfWeek);
+        var clinic = await db.ClinicWorkingHours.AsNoTracking().FirstOrDefaultAsync(h => h.DayOfWeek == date.DayOfWeek);
         if (clinic != null && !clinic.IsClosed)
         {
             var blocks = await db.VeterinarianAvailabilities
+                .AsNoTracking()
                 .Where(a => a.VeterinarianId == veterinarianId && a.DayOfWeek == date.DayOfWeek)
                 .OrderBy(a => a.StartTime)
                 .ToListAsync();
@@ -366,11 +367,13 @@ public class AppointmentService(VetClinicDbContext db)
         }
 
         schedule.TimeOff = await db.VeterinarianTimeOffs
+            .AsNoTracking()
             .Where(t => t.VeterinarianId == veterinarianId && t.StartDateTime < dayEnd && t.EndDateTime > dayStart)
             .Select(t => new Interval(t.StartDateTime, t.EndDateTime))
             .ToListAsync();
 
         schedule.VeterinarianBusy = await db.Appointments
+            .AsNoTracking()
             .Where(a => a.VeterinarianId == veterinarianId && BlockingStatuses.Contains(a.Status)
                         && a.StartDateTime < dayEnd && a.EndDateTime > dayStart
                         && a.Id != excludeAppointmentId)
@@ -380,6 +383,7 @@ public class AppointmentService(VetClinicDbContext db)
         if (petId != null)
         {
             schedule.PetBusy = await db.Appointments
+                .AsNoTracking()
                 .Where(a => a.PetId == petId && BlockingStatuses.Contains(a.Status)
                             && a.StartDateTime < dayEnd && a.EndDateTime > dayStart
                             && a.Id != excludeAppointmentId)

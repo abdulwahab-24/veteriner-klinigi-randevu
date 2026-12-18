@@ -15,6 +15,7 @@ public class VaccinationService(VetClinicDbContext db, PetService petService)
     public async Task<VaccinationScheduleDto?> GetScheduleAsync(CurrentUser user, int petId)
     {
         var pet = await petService.VisiblePets(user)
+            .AsNoTracking()
             .Where(p => p.Id == petId)
             .Select(p => new { p.Id, p.Name, p.Species, OwnerName = p.Owner.FirstName + " " + p.Owner.LastName })
             .FirstOrDefaultAsync();
@@ -22,7 +23,7 @@ public class VaccinationService(VetClinicDbContext db, PetService petService)
         if (pet == null)
             return null;
 
-        var history = await db.Vaccinations
+        var history = await db.Vaccinations.AsNoTracking()
             .Where(v => v.PetId == petId)
             .OrderByDescending(v => v.AdministeredDate)
             .Select(v => new VaccinationDto

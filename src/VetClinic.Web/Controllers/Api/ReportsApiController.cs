@@ -32,21 +32,29 @@ public class ReportsApiController(VetClinicDbContext db, CurrentUserService curr
         var rangeStart = start.ToDateTime(TimeOnly.MinValue);
         var rangeEnd = end.ToDateTime(TimeOnly.MaxValue);
 
-        var groups = await db.Appointments
-            .Where(a => a.Status == AppointmentStatus.Completed && a.StartDateTime >= rangeStart && a.StartDateTime <= rangeEnd)
+        var groups = await db.Appointments.AsNoTracking()
+            .Where(a => a.StartDateTime >= rangeStart && a.StartDateTime <= rangeEnd)
             .GroupBy(a => a.ServiceNameSnapshot)
             .Select(g => new
             {
                 ServiceName = g.Key,
-                Count = g.Count(),
-                Total = g.Sum(a => a.ServicePriceSnapshot),
-                Average = g.Average(a => a.ServicePriceSnapshot)
+                TotalAppointments = g.Count(),
+                CompletedAppointments = g.Count(a => a.Status == AppointmentStatus.Completed),
+                CancelledAppointments = g.Count(a => a.Status == AppointmentStatus.Cancelled),
+                Total = g.Where(a => a.Status == AppointmentStatus.Completed)
+                    .Select(a => (decimal?)a.ServicePriceSnapshot).Sum() ?? 0m,
+                Average = g.Where(a => a.Status == AppointmentStatus.Completed)
+                    .Select(a => (decimal?)a.ServicePriceSnapshot).Average() ?? 0m
             })
             .OrderByDescending(g => g.Total)
             .ToListAsync();
 
         var services = groups
-            .Select(g => new RevenueByServiceDto(g.ServiceName, g.Count, g.Total, Math.Round(g.Average, 2)))
+            .Select(g => new RevenueByServiceDto(g.ServiceName, g.CompletedAppointments, g.Total, Math.Round(g.Average, 2))
+            {
+                TotalAppointments = g.TotalAppointments,
+                CancelledAppointments = g.CancelledAppointments
+            })
             .ToList();
         return new RevenueReportDto(start, end, services.Sum(s => s.TotalRevenue), services);
     }

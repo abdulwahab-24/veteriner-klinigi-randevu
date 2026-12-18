@@ -11,13 +11,19 @@ public record ServiceDto(int Id, string Name, string? Description, decimal Price
 public record WorkingHourDto(string Day, string Start, string End);
 
 public record VeterinarianDto(
-    int Id, string Name, string? Phone, List<string> Specialties, List<ServiceDto> Services, List<WorkingHourDto> WorkingHours);
+    int Id, string Name, string? Phone, List<string> Specialties, List<ServiceDto> Services,
+    List<WorkingHourDto> WorkingHours, bool IsActive);
 
 public record PetDto(
     int Id, string Name, string Species, string? Breed, string Sex, DateOnly? BirthDate, decimal? WeightKg,
     string? MicrochipNo, int OwnerId, string OwnerName, bool IsActive);
 
-public record RevenueByServiceDto(string ServiceName, int CompletedAppointments, decimal TotalRevenue, decimal AveragePrice);
+public record RevenueByServiceDto(string ServiceName, int CompletedAppointments, decimal TotalRevenue, decimal AveragePrice)
+{
+    public int TotalAppointments { get; init; }
+    public int CancelledAppointments { get; init; }
+    public decimal AverageRevenue => AveragePrice;
+}
 
 public record RevenueReportDto(DateOnly From, DateOnly To, decimal TotalRevenue, List<RevenueByServiceDto> Services);
 

@@ -48,6 +48,16 @@ public class AssistantSecurityTests
         Assert.Equal(expected, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
     }
 
+    [Theory]
+    [InlineData("Monday", "2026-12-21")]
+    [InlineData("الاثنين", "2026-12-21")]
+    [InlineData("pazartesi", "2026-12-21")]
+    public void ClinicDateUnderstandsLocalizedWeekdays(string text, string expected)
+    {
+        Assert.True(AssistantService.TryClinicDate(text, new DateOnly(2026, 12, 18), out var date));
+        Assert.Equal(expected, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+
     [Fact]
     public void RejectsInjectedIdentityOrWriteArguments()
     {
@@ -65,6 +75,7 @@ public class AssistantSecurityTests
             new Dictionary<string, string?> { ["Assistant:BaseUrl"] = url }).Build();
         using var client = new HttpClient();
         var provider = new LocalModel(client, config);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.PlanAsync("test", null, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.PlanAsync("test", null, [], [],
+            new DateOnly(2026, 12, 18), default));
     }
 }

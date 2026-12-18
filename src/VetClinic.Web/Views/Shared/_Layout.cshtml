@@ -21,6 +21,10 @@
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (string.Equals(ViewContext.RouteData.Values["controller"] as string, "RestApiDemo", StringComparison.OrdinalIgnoreCase))
+    {
+        <link rel="stylesheet" href="~/css/rest-api-demo.css" asp-append-version="true" />
+    }
     @if (signedIn)
     {
         @* Page-group styles of the signed-in application (all built from tokens.css). *@

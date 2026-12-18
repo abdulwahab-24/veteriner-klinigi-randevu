@@ -19,6 +19,7 @@ public class CatalogApiController(
     [HttpGet("services")]
     public async Task<ActionResult<List<ServiceDto>>> GetServices() =>
         await db.ClinicServices
+            .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.Name)
             .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.Price, s.DurationMinutes))
@@ -28,7 +29,7 @@ public class CatalogApiController(
     [HttpGet("veterinarians")]
     public async Task<ActionResult<List<VeterinarianDto>>> GetVeterinarians(string? specialty, int? serviceId)
     {
-        var query = db.Veterinarians.Where(v => v.IsActive);
+        var query = db.Veterinarians.AsNoTracking().Where(v => v.IsActive);
         if (!string.IsNullOrWhiteSpace(specialty))
             query = query.Where(v => v.Specialties.Any(s => s.Specialty.Name.Contains(specialty)));
         if (serviceId != null)
@@ -77,6 +78,7 @@ public class CatalogApiController(
                 v.Id,
                 Name = v.FirstName + " " + v.LastName,
                 v.Phone,
+                v.IsActive,
                 Specialties = v.Specialties.Select(s => s.Specialty.Name).ToList(),
                 Services = v.Services.Where(s => s.IsActive && s.Service.IsActive)
                     .Select(s => new ServiceDto(s.Service.Id, s.Service.Name, s.Service.Description, s.Service.Price, s.Service.DurationMinutes))
@@ -89,7 +91,8 @@ public class CatalogApiController(
         // Day names and "HH:mm" are formatted in memory (not translatable to SQL).
         return rows.Select(v => new VeterinarianDto(
                 v.Id, v.Name, v.Phone, v.Specialties, v.Services,
-                v.Hours.Select(h => new WorkingHourDto(Display.DayName(h.DayOfWeek), h.StartTime.ToString("HH:mm"), h.EndTime.ToString("HH:mm"))).ToList()))
+                v.Hours.Select(h => new WorkingHourDto(Display.DayName(h.DayOfWeek), h.StartTime.ToString("HH:mm"), h.EndTime.ToString("HH:mm"))).ToList(),
+                v.IsActive))
             .ToList();
     }
 }
