@@ -2,12 +2,12 @@
 
 | Öğrenci Numarası | Ad Soyad | GitHub |
 |------------------|----------|--------|
-| `[1. ÖĞRENCİ NUMARASI]` | `[1. AD SOYAD]` | [abdulwahab-24](https://github.com/abdulwahab-24) |
-| `[2. ÖĞRENCİ NUMARASI]` | `[2. AD SOYAD]` | [yaslam222](https://github.com/yaslam222) |
+| `[1.ِb231200568]` | `[1. Abdulwahab Ghaleb]` | [abdulwahab-24](https://github.com/abdulwahab-24) |
+| `[2. b191210574]` | `[2. Yaslam Bajandooh]` | [yaslam222](https://github.com/yaslam222) |
 
 | Alan | Bilgi |
 |------|-------|
-| Ders Grubu | `[DERS GRUBU]` |
+| Ders Grubu | `A` |
 | Ders | Web Programlama |
 | GitHub Deposu | https://github.com/abdulwahab-24/veteriner-klinigi-randevu |
 
