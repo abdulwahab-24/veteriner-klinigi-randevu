@@ -21,6 +21,16 @@ public class ApiAuthorizationTests(AuthorizationTestHost host)
     }
 
     [Theory]
+    [InlineData("/api/appointments?to=9999-12-31")]
+    [InlineData("/api/reports/revenue-by-service?to=9999-12-31")]
+    [InlineData("/api/reports/revenue-by-service?to=0001-01-01")]
+    public async Task InclusiveDateBounds_DoNotOverflow(string url)
+    {
+        using var admin = Client(await host.CreateTokenAsync(host.Admin));
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(url)).StatusCode);
+    }
+
+    [Theory]
     [InlineData("/api/pets")]
     [InlineData("/api/appointments")]
     [InlineData("/api/services")]

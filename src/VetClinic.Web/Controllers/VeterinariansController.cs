@@ -17,8 +17,12 @@ namespace VetClinic.Web.Controllers;
 public class VeterinariansController(
     VetClinicDbContext db,
     UserManager<ApplicationUser> userManager,
-    AppointmentService appointmentService) : Controller
+    AppointmentService appointmentService) : ScheduleControllerBase(appointmentService)
 {
+    protected override VetClinicDbContext Db => db;
+    protected override Task<bool> CanManageAsync(int id) => Task.FromResult(User.IsInRole(AppRoles.Admin));
+    protected override IActionResult SchedulePage(int id) => RedirectToAction(nameof(Details), new { id });
+
     public async Task<IActionResult> Index(string? search)
     {
         var query = db.Veterinarians.AsQueryable();
@@ -192,112 +196,6 @@ public class VeterinariansController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddAvailability(int id, [Bind(Prefix = "NewAvailability")] AvailabilityFormViewModel input)
-    {
-        if (!await db.Veterinarians.AnyAsync(v => v.Id == id))
-            return NotFound();
-
-        var error = await ValidateAvailabilityAsync(id, input);
-        if (error != null)
-        {
-            TempData["Error"] = error;
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        db.VeterinarianAvailabilities.Add(new VeterinarianAvailability
-        {
-            VeterinarianId = id,
-            DayOfWeek = input.DayOfWeek,
-            StartTime = input.StartTime,
-            EndTime = input.EndTime
-        });
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = "Çalışma saati eklendi.";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteAvailability(int id, int availabilityId)
-    {
-        var row = await db.VeterinarianAvailabilities.FirstOrDefaultAsync(a => a.Id == availabilityId && a.VeterinarianId == id);
-        if (row == null)
-            return NotFound();
-
-        db.VeterinarianAvailabilities.Remove(row);
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = "Çalışma saati silindi. (Mevcut randevular etkilenmez.)";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddTimeOff(int id, [Bind(Prefix = "NewTimeOff")] TimeOffFormViewModel input)
-    {
-        if (!await db.Veterinarians.AnyAsync(v => v.Id == id))
-            return NotFound();
-
-        // Same lock as booking: no appointment can be booked for this vet while the time off is checked and saved.
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        await appointmentService.LockAsync($"vet-{id}");
-
-        string? error = null;
-        if (!ModelState.IsValid || input.StartDateTime == null || input.EndDateTime == null)
-            error = "İzin başlangıç ve bitiş zamanlarını girin.";
-        else if (input.StartDateTime >= input.EndDateTime)
-            error = "İzin bitişi başlangıçtan sonra olmalıdır.";
-        else if (input.EndDateTime <= DateTime.Now)
-            error = "Geçmiş bir tarih için izin eklenemez.";
-        else
-        {
-            // Time off may not hide appointments that are already pending or approved.
-            var conflicts = await db.Appointments.CountAsync(a =>
-                a.VeterinarianId == id
-                && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
-                && a.StartDateTime < input.EndDateTime && input.StartDateTime < a.EndDateTime);
-            if (conflicts > 0)
-                error = $"Bu aralıkta {conflicts} bekleyen/onaylı randevu var. Önce bu randevuları reddedin veya iptal edin.";
-        }
-
-        if (error != null)
-        {
-            TempData["Error"] = error;
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        db.VeterinarianTimeOffs.Add(new VeterinarianTimeOff
-        {
-            VeterinarianId = id,
-            StartDateTime = input.StartDateTime!.Value,
-            EndDateTime = input.EndDateTime!.Value,
-            Reason = input.Reason?.Trim()
-        });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        TempData["Success"] = "İzin kaydedildi. Bu aralıkta randevu alınamaz.";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteTimeOff(int id, int timeOffId)
-    {
-        var row = await db.VeterinarianTimeOffs.FirstOrDefaultAsync(t => t.Id == timeOffId && t.VeterinarianId == id);
-        if (row == null)
-            return NotFound();
-
-        db.VeterinarianTimeOffs.Remove(row);
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = "İzin silindi.";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
@@ -341,27 +239,6 @@ public class VeterinariansController(
         await db.Appointments.AnyAsync(a => a.VeterinarianId == vetId)
         || await db.ExaminationRecords.AnyAsync(e => e.VeterinarianId == vetId)
         || await db.Vaccinations.AnyAsync(v => v.VeterinarianId == vetId);
-
-    /// <summary>Availability must be inside the clinic's opening hours and must not overlap another block.</summary>
-    private async Task<string?> ValidateAvailabilityAsync(int vetId, AvailabilityFormViewModel input)
-    {
-        if (input.StartTime >= input.EndTime)
-            return "Bitiş saati başlangıç saatinden sonra olmalıdır.";
-
-        var clinicDay = await db.ClinicWorkingHours.FirstOrDefaultAsync(h => h.DayOfWeek == input.DayOfWeek);
-        if (clinicDay == null || clinicDay.IsClosed)
-            return "Klinik bu gün kapalı.";
-        if (input.StartTime < clinicDay.OpenTime || input.EndTime > clinicDay.CloseTime)
-            return $"Saatler kliniğin çalışma saatleri ({clinicDay.OpenTime:HH\\:mm}-{clinicDay.CloseTime:HH\\:mm}) içinde olmalıdır.";
-
-        var overlaps = await db.VeterinarianAvailabilities.AnyAsync(a =>
-            a.VeterinarianId == vetId && a.DayOfWeek == input.DayOfWeek
-            && a.StartTime < input.EndTime && input.StartTime < a.EndTime);
-        if (overlaps)
-            return "Bu saatler aynı gündeki başka bir çalışma aralığıyla çakışıyor.";
-
-        return null;
-    }
 
     private static void CopyFormToVeterinarian(VeterinarianFormViewModel model, Veterinarian vet)
     {

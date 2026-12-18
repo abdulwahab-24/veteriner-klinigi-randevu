@@ -23,6 +23,8 @@
 
 ## Durum
 
+[Yerel kabul testi ve kalan kontroller](ACCEPTANCE.md) çalışma kopyasında doğrulanan sonuçları içerir.
+
 | Bölüm | Durum |
 |-------|-------|
 | Veritabanı modeli, migration, başlangıç verisi | Tamamlandı |

@@ -28,7 +28,7 @@ public class AppointmentsApiController(
         if (from != null)
             query = query.Where(a => a.StartDateTime >= from.Value.ToDateTime(TimeOnly.MinValue));
         if (to != null)
-            query = query.Where(a => a.StartDateTime < to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue));
+            query = query.Where(a => a.StartDateTime <= to.Value.ToDateTime(TimeOnly.MaxValue));
 
         var rows = await Project(query.OrderBy(a => a.StartDateTime).Take(500)).ToListAsync();
         return rows.Select(WithStatusText).ToList();

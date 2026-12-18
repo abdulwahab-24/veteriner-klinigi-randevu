@@ -11,7 +11,7 @@
 </div>
 
 <div class="card" style="max-width: 720px">
-    <form asp-action="Index" method="post">
+    <form asp-action="Index" method="post" id="clinic-hours">
         <div asp-validation-summary="All" class="alert alert-danger m-3" role="alert"></div>
         <div class="table-responsive">
             <table class="table align-middle">
@@ -44,3 +44,7 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script src="~/js/clinic-hours.js" asp-append-version="true"></script>
+}

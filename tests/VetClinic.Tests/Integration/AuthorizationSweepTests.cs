@@ -159,7 +159,31 @@ public class AuthorizationSweepTests(AuthorizationTestHost host)
     }
 
     [Fact]
-    public async Task Veterinarian_CannotChangeOwnWorkingHoursOrTimeOff_TheScheduleIsReadOnly()
+    public async Task PersonalSchedule_RejectsOtherVetAndOverlappingLeave()
+    {
+        using var client = await host.SignInAsync(host.VetA);
+        var id = host.VetA.VeterinarianId!.Value;
+        var other = host.VetB.VeterinarianId!.Value;
+        var day = DateTime.Today.AddDays(155);
+        Dictionary<string, string> form = new()
+        {
+            ["NewTimeOff.StartDateTime"] = day.ToString("yyyy-MM-ddT09:00"),
+            ["NewTimeOff.EndDateTime"] = day.ToString("yyyy-MM-ddT10:00"),
+            ["NewTimeOff.Reason"] = "Schedule test"
+        };
+        HttpAssert.AccessDenied(await AuthorizationTestHost.PostFormAsync(client, $"/MySchedule/AddTimeOff/{other}", form));
+        for (var i = 0; i < 2; i++)
+            HttpAssert.RedirectsTo(await AuthorizationTestHost.PostFormAsync(client, $"/MySchedule/AddTimeOff/{id}", form), "/MySchedule");
+
+        var row = await host.QueryAsync(db => db.VeterinarianTimeOffs.SingleAsync(t => t.Reason == "Schedule test"));
+        Assert.Equal(id, row.VeterinarianId);
+        HttpAssert.RedirectsTo(await AuthorizationTestHost.PostFormAsync(client,
+            $"/MySchedule/DeleteTimeOff/{id}?timeOffId={row.Id}"), "/MySchedule");
+        Assert.False(await host.QueryAsync(db => db.VeterinarianTimeOffs.AnyAsync(t => t.Id == row.Id)));
+    }
+
+    [Fact]
+    public async Task Veterinarian_CannotUseAdminScheduleRoutes()
     {
         using var vet = await host.SignInAsync(host.VetA);
         var vetId = host.VetA.VeterinarianId!.Value;

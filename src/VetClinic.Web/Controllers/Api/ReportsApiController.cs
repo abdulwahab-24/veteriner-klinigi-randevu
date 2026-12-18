@@ -25,15 +25,15 @@ public class ReportsApiController(VetClinicDbContext db, CurrentUserService curr
     public async Task<ActionResult<RevenueReportDto>> RevenueByService(DateOnly? from, DateOnly? to)
     {
         var end = to ?? DateOnly.FromDateTime(DateTime.Today);
-        var start = from ?? end.AddDays(-30);
+        var start = from ?? DateOnly.FromDayNumber(Math.Max(0, end.DayNumber - 30));
         if (start > end)
             return BadRequestProblem("'from' tarihi 'to' tarihinden sonra olamaz.");
 
         var rangeStart = start.ToDateTime(TimeOnly.MinValue);
-        var rangeEnd = end.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var rangeEnd = end.ToDateTime(TimeOnly.MaxValue);
 
         var groups = await db.Appointments
-            .Where(a => a.Status == AppointmentStatus.Completed && a.StartDateTime >= rangeStart && a.StartDateTime < rangeEnd)
+            .Where(a => a.Status == AppointmentStatus.Completed && a.StartDateTime >= rangeStart && a.StartDateTime <= rangeEnd)
             .GroupBy(a => a.ServiceNameSnapshot)
             .Select(g => new
             {

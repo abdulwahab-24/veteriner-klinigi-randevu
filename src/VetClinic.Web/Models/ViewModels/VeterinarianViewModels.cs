@@ -88,14 +88,17 @@ public class VeterinarianDetailsViewModel
 public class AvailabilityFormViewModel
 {
     [Display(Name = "Gün")]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired]
     public DayOfWeek DayOfWeek { get; set; } = DayOfWeek.Monday;
 
     [Required(ErrorMessage = "Başlangıç saati zorunludur.")]
     [Display(Name = "Başlangıç")]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired]
     public TimeOnly StartTime { get; set; } = new(9, 0);
 
     [Required(ErrorMessage = "Bitiş saati zorunludur.")]
     [Display(Name = "Bitiş")]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired]
     public TimeOnly EndTime { get; set; } = new(17, 0);
 }
 
@@ -114,9 +117,10 @@ public class TimeOffFormViewModel
     public string? Reason { get; set; }
 }
 
-/// <summary>The signed-in veterinarian's own schedule ("Çalışma Saatlerim"), read only.</summary>
+/// <summary>The signed-in veterinarian's own schedule ("Çalışma Saatlerim").</summary>
 public class MyScheduleViewModel
 {
+    public VeterinarianDetailsViewModel Schedule { get; } = new();
     public string FullName { get; set; } = string.Empty;
     public List<string> Specialties { get; set; } = [];
     public List<string> Services { get; set; } = [];

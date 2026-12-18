@@ -10,13 +10,22 @@ namespace VetClinic.Web.Controllers;
 
 /// <summary>
 /// "Çalışma Saatlerim": the signed-in veterinarian's own weekly working hours next to the clinic's
-/// opening hours, their upcoming time off, specialties and services. Read only; the Admin still
-/// manages these on the veterinarian's page. The veterinarian comes from the login, never from the
-/// address, so one veterinarian cannot open another's schedule.
+/// opening hours, their upcoming time off, specialties and services. The signed-in identity determines
+/// access, so one veterinarian cannot open another's schedule.
 /// </summary>
 [Authorize(Roles = AppRoles.Veterinarian)]
-public class MyScheduleController(VetClinicDbContext db, CurrentUserService currentUserService) : Controller
+public class MyScheduleController(VetClinicDbContext db, CurrentUserService currentUserService,
+    AppointmentService appointmentService) : ScheduleControllerBase(appointmentService)
 {
+    protected override VetClinicDbContext Db => db;
+    protected override async Task<bool> CanManageAsync(int id)
+    {
+        var user = await currentUserService.GetAsync(User);
+        return user.IsVeterinarian && user.VeterinarianId == id;
+    }
+
+    protected override IActionResult SchedulePage(int id) => RedirectToAction(nameof(Index));
+
     private static readonly DayOfWeek[] MondayFirst =
     [
         DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
@@ -64,12 +73,13 @@ public class MyScheduleController(VetClinicDbContext db, CurrentUserService curr
             });
         }
 
-        model.TimeOffs = await db.VeterinarianTimeOffs
+        model.Schedule.Id = vetId;
+        model.Schedule.Availabilities = availabilities;
+        model.Schedule.TimeOffs = await db.VeterinarianTimeOffs
             .Where(t => t.VeterinarianId == vetId && t.EndDateTime >= DateTime.Now)
-            .OrderBy(t => t.StartDateTime)
-            .Select(t => new TimeOffRowViewModel(t.StartDateTime, t.EndDateTime, t.Reason))
-            .ToListAsync();
-
+            .OrderBy(t => t.StartDateTime).ToListAsync();
+        model.TimeOffs = model.Schedule.TimeOffs
+            .Select(t => new TimeOffRowViewModel(t.StartDateTime, t.EndDateTime, t.Reason)).ToList();
         return View(model);
     }
 }

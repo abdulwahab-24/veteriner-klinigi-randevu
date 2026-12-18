@@ -20,7 +20,7 @@ namespace VetClinic.Tests.Controllers;
 public class MyScheduleTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
     private static MyScheduleController ControllerFor(VetClinicDbContext db, string userId) =>
-        new(db, new CurrentUserService(db))
+        new(db, new CurrentUserService(db), new AppointmentService(db))
         {
             ControllerContext = new ControllerContext
             {

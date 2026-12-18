@@ -8,7 +8,7 @@
         <h1>Çalışma Saatlerim</h1>
         <p class="page-subtitle">
             Randevular yalnızca hem kliniğin açık olduğu hem de sizin çalıştığınız saatlerde, izinli olmadığınız günlerde alınabilir.
-            Bu bilgileri klinik yöneticisi düzenler.
+            Kendi çalışma saatlerinizi ve izinlerinizi aşağıdan düzenleyebilirsiniz.
         </p>
     </div>
 </div>
@@ -17,7 +17,7 @@
 {
     <div class="alert alert-warning" role="alert">
         <i aria-hidden="true" class="bi bi-exclamation-triangle me-1"></i>
-        Henüz çalışma saatiniz tanımlanmadı; bu nedenle sizden randevu alınamaz. Lütfen klinik yöneticisiyle görüşün.
+        Henüz çalışma saatiniz tanımlanmadı; bu nedenle sizden randevu alınamaz.
     </div>
 }
 @if (Model.Services.Count == 0)
@@ -120,3 +120,8 @@
         </div>
     </div>
 </div>
+
+<details>
+    <summary class="btn btn-outline-primary">Çalışma saatlerini ve izinleri düzenle</summary>
+    <partial name="_ScheduleEditor" model="Model.Schedule" />
+</details>
